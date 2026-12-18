@@ -130,7 +130,7 @@
       ownedBadge: '拥有：{n}',
       ownedMktBadge: '可上架：{n}',
       ownedLockedBadge: '锁定：{n}',
-      pendingConfirmBadge: '待手机确认：{n}',
+      pendingConfirmBadge: '等待确认上架：{n}',
       badgeHashMissing: '市场名称未找到',
       badgeAskOk: '在售 {r}（达标）',
       badgeAskWarn: '在售 {r}（高于 {t}）',
@@ -200,7 +200,8 @@
       actCraftErr: '制作失败：{err}',
       actSellChecking: '正在核查上架前实时价格...',
       actSelling: '正在向 Steam 提交上架请求...',
-      actSellWaitConfirm: '已提交上架：{buyer}（到手 {net}），请在官方 Steam 手机应用内确认。',
+      actSellWaitConfirm: '等待 Steam 手机令牌确认上架：{buyer}（到手 {net}），请在 Steam App 确认。',
+      actSellWaitEmailConfirm: '等待邮箱确认上架：{buyer}（到手 {net}），请查收确认邮件（{domain}）。',
       actSellLive: '上架成功：{buyer}（到手 {net}），已直接挂入市场。',
       actSellErr: '上架失败：{err}',
       actNoSellablePack: '当前没有可上架且未处于待确认状态的补充包。',
@@ -211,7 +212,7 @@
       ownedEmpty: '库存中暂无补充包。',
       ownedNotWatch: '未自选',
       ownedLocked: '不可上架 / 冷却锁定',
-      ownedWaitConfirm: '等待手机确认',
+      ownedWaitConfirm: '等待确认上架',
       ownedGroupMeta: '共 {total} 个（可上架 {mkt} · 待确认 {pending} · 锁定 {locked}）· 成本约 {cost}',
       ownedCountBadge: '×{n}',
       invLoading: '正在读取 Steam 补充包库存...',
@@ -385,7 +386,7 @@
       ownedBadge: 'Owned: {n}',
       ownedMktBadge: 'Marketable: {n}',
       ownedLockedBadge: 'Locked: {n}',
-      pendingConfirmBadge: 'Pending Confirm: {n}',
+      pendingConfirmBadge: 'Waiting Confirm: {n}',
       badgeHashMissing: 'Hash Missing',
       badgeAskOk: 'Ask {r} (OK)',
       badgeAskWarn: 'Ask {r} (> {t})',
@@ -455,7 +456,8 @@
       actCraftErr: 'Craft failed: {err}',
       actSellChecking: 'Checking live prices before listing...',
       actSelling: 'Submitting market listing to Steam...',
-      actSellWaitConfirm: 'Listing submitted at {buyer} (Net {net}). Confirm in the official Steam Mobile App.',
+      actSellWaitConfirm: 'Waiting for Steam Mobile Authenticator confirmation: {buyer} (Net {net}).',
+      actSellWaitEmailConfirm: 'Waiting for email confirmation ({domain}): {buyer} (Net {net}).',
       actSellLive: 'Listed live at {buyer} (Net {net}).',
       actSellErr: 'Listing failed: {err}',
       actNoSellablePack: 'No marketable pack available to sell (or all are awaiting confirmation).',
@@ -466,7 +468,7 @@
       ownedEmpty: 'No booster packs found in inventory.',
       ownedNotWatch: 'Not watched',
       ownedLocked: 'Locked / Unmarketable',
-      ownedWaitConfirm: 'Awaiting Steam Confirm',
+      ownedWaitConfirm: 'Waiting for Confirm',
       ownedGroupMeta: 'Total {total} (Marketable {mkt} · Pending {pending} · Locked {locked}) · Cost ≈ {cost}',
       ownedCountBadge: '×{n}',
       invLoading: 'Loading Steam booster pack inventory...',
@@ -1028,9 +1030,20 @@
   }
 
   // ---------- Stage 2: List Booster Pack on Steam Market ----------
-  async function postSellMarketItem(assetid, sellerNetUnits, sessionId) {
+function getFreshSessionId(fallback) {
+    const m = document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : fallback;
+  }
+
+  // ---------- Stage 2: List Booster Pack on Steam Market ----------
+  async function postSellMarketItem(assetid, sellerNetUnits, sessionId, steamId = '') {
+    const activeSessionId = getFreshSessionId(sessionId);
+    const invReferrer = steamId
+      ? `https://steamcommunity.com/profiles/${encodeURIComponent(steamId)}/inventory/`
+      : 'https://steamcommunity.com/my/inventory/';
+
     const body = new URLSearchParams({
-      sessionid: sessionId,
+      sessionid: activeSessionId,
       appid: '753',
       contextid: '6',
       assetid: String(assetid),
@@ -1043,6 +1056,8 @@
       res = await fetch('https://steamcommunity.com/market/sellitem/', {
         method: 'POST',
         credentials: 'include',
+        referrer: invReferrer,
+        referrerPolicy: 'strict-origin-when-cross-origin',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
           'X-Requested-With': 'XMLHttpRequest',
@@ -1055,13 +1070,18 @@
 
     if (res.status === 429) return { ok: false, rateLimited: true, errKey: 'err429' };
     if (res.status === 401 || res.status === 403) return { ok: false, loggedOut: true, errKey: 'errLoggedOut' };
-    if (!res.ok) return { ok: false, errKey: 'errHttp', errParams: { code: res.status } };
 
-    let json;
+    // Always try parsing JSON first so Steam's real error message on HTTP 400 is preserved
+    let json = null;
     try {
       json = await res.json();
     } catch {
-      return { ok: false, errKey: 'errUnknownResult', errParams: { code: `HTTP ${res.status}` } };
+      // Non-JSON response
+    }
+
+    if (!res.ok) {
+      if (json?.message) return { ok: false, rawErr: `HTTP ${res.status}: ${json.message}` };
+      return { ok: false, errKey: 'errHttp', errParams: { code: res.status } };
     }
 
     if (!json || !json.success) {
@@ -1069,13 +1089,18 @@
       return { ok: false, errKey: 'errUnknownResult', errParams: { code: json?.success ?? 'false' } };
     }
 
+    const needsEmailConfirm = Boolean(json.needs_email_confirmation);
+    const needsMobileConfirm = Boolean(
+      json.needs_mobile_confirmation ||
+      ((Number(json.requires_confirmation) === 1 || json.requires_confirmation === true) && !needsEmailConfirm)
+    );
+
     return {
       ok: true,
-      requiresConfirmation: Boolean(
-        Number(json.requires_confirmation) === 1 ||
-        json.requires_confirmation === true ||
-        json.needs_mobile_confirmation
-      ),
+      requiresConfirmation: Boolean(needsMobileConfirm || needsEmailConfirm || Number(json.requires_confirmation) === 1),
+      needsMobileConfirm,
+      needsEmailConfirm,
+      emailDomain: json.email_domain || '',
     };
   }
 
@@ -2280,7 +2305,7 @@
         renderTargets();
         renderOwnedInventory();
 
-        const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId);
+        const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId, steamData.steamId);
         if (!sellRes.ok) {
           setActionMsg(id, 'err', 'actSellErr', { err: formatResError(sellRes) });
           return;
@@ -2288,10 +2313,14 @@
 
         if (sellRes.requiresConfirmation) {
           markPendingConfirm(pack.assetid);
-          setActionMsg(id, 'warn', 'actSellWaitConfirm', {
+          const msgKey = sellRes.needsEmailConfirm ? 'actSellWaitEmailConfirm' : 'actSellWaitConfirm';
+          const msgParams = {
             buyer: formatUnits(actualBuyerUnits, activeCurrency),
             net: formatUnits(netUnits, activeCurrency),
-          });
+            domain: sellRes.emailDomain || 'email',
+          };
+          setActionMsg(id, 'warn', msgKey, msgParams);
+          setProgress(1, 1, msgKey, msgParams);
         } else {
           ownedPacksAll = ownedPacksAll.filter((p) => p.assetid !== pack.assetid);
           if (ownedPacksByAppId[id]) {
@@ -2311,6 +2340,7 @@
         renderScanner();
       }
     }
+    
 
     // ---------- Feature 3: One-Click Batch List (Watchlist Only + Scan-All Mode Alert) ----------
     async function handleBatchSellWatchlist() {
@@ -2478,7 +2508,7 @@
             name: getDisplayName(g, pack.name),
           });
 
-          const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId);
+          const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId, steamData.steamId);
           if (!sellRes.ok) {
             failCount++;
             setActionMsg(pack.appid, 'err', 'actSellErr', { err: formatResError(sellRes) });
@@ -2489,9 +2519,11 @@
           } else if (sellRes.requiresConfirmation) {
             confirmCount++;
             markPendingConfirm(pack.assetid);
-            setActionMsg(pack.appid, 'warn', 'actSellWaitConfirm', {
+            const msgKey = sellRes.needsEmailConfirm ? 'actSellWaitEmailConfirm' : 'actSellWaitConfirm';
+            setActionMsg(pack.appid, 'warn', msgKey, {
               buyer: formatUnits(actualBuyerUnits, activeCurrency),
               net: formatUnits(netUnits, activeCurrency),
+              domain: sellRes.emailDomain || 'email',
             });
           } else {
             liveCount++;
