@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Steam Booster Pack Helper (Stage 2)
 // @namespace    local.steam.booster.helper
-// @version      0.8.0
-// @description  Watchlist batch craft & list, grouped collapsible inventory, separated All-Eligible scan list, 460x215 Grid view, and CN/EN toggle
+// @version      0.8.2
+// @description  Watchlist batch craft & list, auto-refresh on mobile confirm, instant-sell status, grouped collapsible inventory, separated All-Eligible scan list, 460x215 Grid view, and CN/EN toggle
 // @match        https://steamcommunity.com/tradingcards/faq*
 // @run-at       document-end
 // @grant        none
@@ -64,7 +64,7 @@
       pageTitle: 'Steam 补充包助手',
       jumpBtn: '打开补充包助手',
       appTitle: '补充包助手',
-      stageBadge: '第二阶段 · v0.8.0',
+      stageBadge: '第二阶段 · v0.8.2',
       loading: '正在读取 Steam 会话与可制作游戏列表...',
       loadFailTitle: 'Steam 数据加载失败',
       retry: '重试',
@@ -200,9 +200,14 @@
       actCraftErr: '制作失败：{err}',
       actSellChecking: '正在核查上架前实时价格...',
       actSelling: '正在向 Steam 提交上架请求...',
-      actSellWaitConfirm: '等待 Steam 手机令牌确认上架：{buyer}（到手 {net}），请在 Steam App 确认。',
-      actSellWaitEmailConfirm: '等待邮箱确认上架：{buyer}（到手 {net}），请查收确认邮件（{domain}）。',
-      actSellLive: '上架成功：{buyer}（到手 {net}），已直接挂入市场。',
+      actSellWaitConfirm: '等待 Steam 手机令牌确认上架：{buyer}（到手 {net}），请在 Steam App 确认（确认后自动刷新）。',
+      actSellWaitConfirmBid: '等待 Steam 手机令牌确认秒卖：{buyer}（实收 {net}），确认后将直接售出（确认后自动刷新）。',
+      actSellWaitEmailConfirm: '等待邮箱确认（{domain}）：{buyer}（到手 {net}），确认后自动刷新。',
+      actSellLive: '上架成功：{buyer}（到手 {net}），已直接挂入市场在售。',
+      actSellSoldDirect: '秒卖成功（已售出）：{buyer}（实收 {net}），已直接成交。',
+      actSellConfirmedLive: '已确认上架：{buyer}（到手 {net}），已挂入市场在售。',
+      actSellConfirmedSold: '已确认并售出（秒卖求购）：{buyer}（实收 {net}），已直接成交。',
+      actSellConfirmedGeneric: '手机令牌已确认，库存已自动刷新。',
       actSellErr: '上架失败：{err}',
       actNoSellablePack: '当前没有可上架且未处于待确认状态的补充包。',
       actInvalidPackPrice: '无法计算有效到手价（市场价过低或缺失）。',
@@ -320,7 +325,7 @@
       pageTitle: 'Steam Booster Pack Helper',
       jumpBtn: 'Open Booster Pack Helper',
       appTitle: 'Booster Pack Helper',
-      stageBadge: 'Stage 2 · v0.8.0',
+      stageBadge: 'Stage 2 · v0.8.2',
       loading: 'Loading Steam session and eligible games...',
       loadFailTitle: 'Failed to Load Steam Data',
       retry: 'Retry',
@@ -456,9 +461,14 @@
       actCraftErr: 'Craft failed: {err}',
       actSellChecking: 'Checking live prices before listing...',
       actSelling: 'Submitting market listing to Steam...',
-      actSellWaitConfirm: 'Waiting for Steam Mobile Authenticator confirmation: {buyer} (Net {net}).',
-      actSellWaitEmailConfirm: 'Waiting for email confirmation ({domain}): {buyer} (Net {net}).',
+      actSellWaitConfirm: 'Waiting for Steam Mobile confirmation to list: {buyer} (Net {net}) — auto-refreshing.',
+      actSellWaitConfirmBid: 'Waiting for Steam Mobile confirmation for instant sell: {buyer} (Net {net}) — sells immediately once confirmed.',
+      actSellWaitEmailConfirm: 'Waiting for email confirmation ({domain}): {buyer} (Net {net}) — auto-refreshing.',
       actSellLive: 'Listed live at {buyer} (Net {net}).',
+      actSellSoldDirect: 'Sold immediately to buy order at {buyer} (Net {net}).',
+      actSellConfirmedLive: 'Confirmed & listed on Market: {buyer} (Net {net}).',
+      actSellConfirmedSold: 'Confirmed & SOLD (instant buy order): {buyer} (Net {net}).',
+      actSellConfirmedGeneric: 'Mobile confirmation completed — inventory refreshed.',
       actSellErr: 'Listing failed: {err}',
       actNoSellablePack: 'No marketable pack available to sell (or all are awaiting confirmation).',
       actInvalidPackPrice: 'Cannot compute a valid net seller price (market price too low or missing).',
@@ -890,7 +900,7 @@
       try {
         res = await fetch(
           `https://steamcommunity.com/inventory/${encodeURIComponent(steamId)}/753/6?${qs.toString()}`,
-          { credentials: 'include' }
+          { credentials: 'include', cache: 'no-store' }
         );
       } catch (err) {
         return { ok: false, errKey: 'errNet', errParams: { msg: err.message } };
@@ -1029,8 +1039,7 @@
     };
   }
 
-  // ---------- Stage 2: List Booster Pack on Steam Market ----------
-function getFreshSessionId(fallback) {
+  function getFreshSessionId(fallback) {
     const m = document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : fallback;
   }
@@ -1071,7 +1080,6 @@ function getFreshSessionId(fallback) {
     if (res.status === 429) return { ok: false, rateLimited: true, errKey: 'err429' };
     if (res.status === 401 || res.status === 403) return { ok: false, loggedOut: true, errKey: 'errLoggedOut' };
 
-    // Always try parsing JSON first so Steam's real error message on HTTP 400 is preserved
     let json = null;
     try {
       json = await res.json();
@@ -1555,6 +1563,7 @@ function getFreshSessionId(fallback) {
 
   // ---------- Main App ----------
   async function startApp() {
+    window.__sbhCleanup?.();
     const root = mountCleanPage();
     let bootLang = detectInitialLang();
     let t = makeTranslator(bootLang);
@@ -1632,6 +1641,13 @@ function getFreshSessionId(fallback) {
     const actionMessages = {};
     const busyAppIds = new Set();
     const busyAssetIds = new Set();
+    const pendingConfirmMeta = {}; // assetid -> { appid, isInstantSell, buyer, net }
+    let pendingPollTimer = null;
+    let pendingPollInFlight = false;
+    let pendingPollAttempts = 0;
+    const PENDING_POLL_MS = 6000;
+    const PENDING_POLL_MAX = 60;
+
     let ownedPacksAll = [];
     let ownedPacksByAppId = {};
     let discoveredHashes = {};
@@ -1656,6 +1672,51 @@ function getFreshSessionId(fallback) {
     let importMsgState = null;
 
     let ui = {};
+
+    const stopPendingPoll = () => {
+      if (pendingPollTimer) {
+        clearInterval(pendingPollTimer);
+        pendingPollTimer = null;
+      }
+      pendingPollAttempts = 0;
+    };
+
+    const pollPendingOnce = async () => {
+      if (!state.pendingConfirmAssetIds.length) {
+        stopPendingPoll();
+        return;
+      }
+      if (pendingPollInFlight || isScanning || busyAppIds.size > 0 || document.hidden) return;
+      if (++pendingPollAttempts > PENDING_POLL_MAX) {
+        stopPendingPoll();
+        return;
+      }
+      pendingPollInFlight = true;
+      try {
+        await refreshInventory(true);
+      } finally {
+        pendingPollInFlight = false;
+      }
+    };
+
+    const startPendingPoll = () => {
+      if (!state.pendingConfirmAssetIds.length) return;
+      pendingPollAttempts = 0;
+      if (!pendingPollTimer) {
+        pendingPollTimer = setInterval(pollPendingOnce, PENDING_POLL_MS);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && state.pendingConfirmAssetIds.length) {
+        pollPendingOnce();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.__sbhCleanup = () => {
+      stopPendingPoll();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
 
     const ensureCache = (cacheObj, appid) => {
       if (!cacheObj[appid]) cacheObj[appid] = {};
@@ -1686,18 +1747,22 @@ function getFreshSessionId(fallback) {
 
     const isPendingConfirm = (assetid) => state.pendingConfirmAssetIds.includes(String(assetid));
 
-    const markPendingConfirm = (assetid) => {
+    const markPendingConfirm = (assetid, meta = null) => {
       const id = String(assetid);
+      if (meta) pendingConfirmMeta[id] = meta;
       if (!state.pendingConfirmAssetIds.includes(id)) {
         state.pendingConfirmAssetIds.push(id);
         saveState(state);
       }
+      startPendingPoll();
     };
 
     const clearPendingForApp = (appid) => {
       const appAssets = new Set((ownedPacksByAppId[String(appid)] || []).map((p) => p.assetid));
+      appAssets.forEach((aid) => delete pendingConfirmMeta[aid]);
       state.pendingConfirmAssetIds = state.pendingConfirmAssetIds.filter((aid) => !appAssets.has(aid));
       saveState(state);
+      if (!state.pendingConfirmAssetIds.length) stopPendingPoll();
     };
 
     const getOwnedStats = (appid) => {
@@ -1880,6 +1945,7 @@ function getFreshSessionId(fallback) {
       }
       const res = await fetchInventoryBoosterPacks(steamData.steamId);
       if (!res.ok) {
+        if (res.rateLimited || res.loggedOut) stopPendingPoll();
         invStatusState = { key: res.errKey || 'invErr', params: res.errParams || { err: formatResError(res) }, raw: res.rawErr };
         if (!quiet) setProgress(progressDone, progressTotal, 'invErr', { err: formatResError(res) });
         renderOwnedInventory();
@@ -1891,12 +1957,30 @@ function getFreshSessionId(fallback) {
       ownedPacksByAppId = res.byAppId;
       discoveredHashes = { ...discoveredHashes, ...res.discoveredHashes };
 
+      // Detect assets that left inventory (= confirmed in Steam Mobile App)
       const currentAssetIds = new Set(ownedPacksAll.map((p) => p.assetid));
-      const prunedPending = state.pendingConfirmAssetIds.filter((aid) => currentAssetIds.has(aid));
-      if (prunedPending.length !== state.pendingConfirmAssetIds.length) {
-        state.pendingConfirmAssetIds = prunedPending;
+      const confirmedIds = state.pendingConfirmAssetIds.filter((aid) => !currentAssetIds.has(aid));
+      const remainingPending = state.pendingConfirmAssetIds.filter((aid) => currentAssetIds.has(aid));
+
+      if (confirmedIds.length > 0) {
+        state.pendingConfirmAssetIds = remainingPending;
         saveState(state);
+        for (const aid of confirmedIds) {
+          const meta = pendingConfirmMeta[aid];
+          delete pendingConfirmMeta[aid];
+          if (meta) {
+            const msgKey = meta.isInstantSell ? 'actSellConfirmedSold' : 'actSellConfirmedLive';
+            const msgParams = { buyer: meta.buyer, net: meta.net };
+            setActionMsg(meta.appid, 'ok', msgKey, msgParams);
+            setProgress(1, 1, msgKey, msgParams);
+          } else {
+            setProgress(1, 1, 'actSellConfirmedGeneric');
+          }
+        }
       }
+
+      if (state.pendingConfirmAssetIds.length > 0) startPendingPoll();
+      else stopPendingPoll();
 
       const totalCount = ownedPacksAll.reduce((acc, p) => acc + p.amount, 0);
       const mktCount = ownedPacksAll.reduce((acc, p) => acc + (p.marketable && !isPendingConfirm(p.assetid) ? p.amount : 0), 0);
@@ -2311,12 +2395,18 @@ function getFreshSessionId(fallback) {
           return;
         }
 
+        const buyerStr = formatUnits(actualBuyerUnits, activeCurrency);
+        const netStr = formatUnits(netUnits, activeCurrency);
+        const isInstantSell = mode === 'bid' || (Boolean(entry.bidUnits) && actualBuyerUnits <= entry.bidUnits);
+
         if (sellRes.requiresConfirmation) {
-          markPendingConfirm(pack.assetid);
-          const msgKey = sellRes.needsEmailConfirm ? 'actSellWaitEmailConfirm' : 'actSellWaitConfirm';
+          markPendingConfirm(pack.assetid, { appid: id, isInstantSell, buyer: buyerStr, net: netStr });
+          const msgKey = sellRes.needsEmailConfirm
+            ? 'actSellWaitEmailConfirm'
+            : (isInstantSell ? 'actSellWaitConfirmBid' : 'actSellWaitConfirm');
           const msgParams = {
-            buyer: formatUnits(actualBuyerUnits, activeCurrency),
-            net: formatUnits(netUnits, activeCurrency),
+            buyer: buyerStr,
+            net: netStr,
             domain: sellRes.emailDomain || 'email',
           };
           setActionMsg(id, 'warn', msgKey, msgParams);
@@ -2326,9 +2416,10 @@ function getFreshSessionId(fallback) {
           if (ownedPacksByAppId[id]) {
             ownedPacksByAppId[id] = ownedPacksByAppId[id].filter((p) => p.assetid !== pack.assetid);
           }
-          setActionMsg(id, 'ok', 'actSellLive', {
-            buyer: formatUnits(actualBuyerUnits, activeCurrency),
-            net: formatUnits(netUnits, activeCurrency),
+          const okKey = isInstantSell ? 'actSellSoldDirect' : 'actSellLive';
+          setActionMsg(id, 'ok', okKey, {
+            buyer: buyerStr,
+            net: netStr,
           });
         }
         updateMetaCounters();
@@ -2340,7 +2431,6 @@ function getFreshSessionId(fallback) {
         renderScanner();
       }
     }
-    
 
     // ---------- Feature 3: One-Click Batch List (Watchlist Only + Scan-All Mode Alert) ----------
     async function handleBatchSellWatchlist() {
@@ -2508,6 +2598,11 @@ function getFreshSessionId(fallback) {
             name: getDisplayName(g, pack.name),
           });
 
+          const buyerStr = formatUnits(actualBuyerUnits, activeCurrency);
+          const netStr = formatUnits(netUnits, activeCurrency);
+          const entry = watchPriceCache[pack.appid] || {};
+          const isInstantSell = Boolean(entry.bidUnits) && actualBuyerUnits <= entry.bidUnits;
+
           const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId, steamData.steamId);
           if (!sellRes.ok) {
             failCount++;
@@ -2518,11 +2613,13 @@ function getFreshSessionId(fallback) {
             }
           } else if (sellRes.requiresConfirmation) {
             confirmCount++;
-            markPendingConfirm(pack.assetid);
-            const msgKey = sellRes.needsEmailConfirm ? 'actSellWaitEmailConfirm' : 'actSellWaitConfirm';
+            markPendingConfirm(pack.assetid, { appid: pack.appid, isInstantSell, buyer: buyerStr, net: netStr });
+            const msgKey = sellRes.needsEmailConfirm
+              ? 'actSellWaitEmailConfirm'
+              : (isInstantSell ? 'actSellWaitConfirmBid' : 'actSellWaitConfirm');
             setActionMsg(pack.appid, 'warn', msgKey, {
-              buyer: formatUnits(actualBuyerUnits, activeCurrency),
-              net: formatUnits(netUnits, activeCurrency),
+              buyer: buyerStr,
+              net: netStr,
               domain: sellRes.emailDomain || 'email',
             });
           } else {
@@ -2531,9 +2628,9 @@ function getFreshSessionId(fallback) {
             if (ownedPacksByAppId[pack.appid]) {
               ownedPacksByAppId[pack.appid] = ownedPacksByAppId[pack.appid].filter((p) => p.assetid !== pack.assetid);
             }
-            setActionMsg(pack.appid, 'ok', 'actSellLive', {
-              buyer: formatUnits(actualBuyerUnits, activeCurrency),
-              net: formatUnits(netUnits, activeCurrency),
+            setActionMsg(pack.appid, 'ok', isInstantSell ? 'actSellSoldDirect' : 'actSellLive', {
+              buyer: buyerStr,
+              net: netStr,
             });
           }
           updateMetaCounters();
