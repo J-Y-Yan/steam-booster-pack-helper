@@ -20,7 +20,7 @@ An end-to-end Tampermonkey userscript for Steam Booster Pack crafting and Steam 
 ### Quick Start
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
 2. **[Click here to install Steam Booster Pack Helper](https://raw.githubusercontent.com/J-Y-Yan/steam-booster-pack-helper/main/steam-booster-pack-helper.user.js)**.
-3. Sign in to Steam in your browser and open `https://steamcommunity.com/tradingcards/faq/#pack-helper` (or visit the Steam Trading Cards FAQ page and click the floating **Open Booster Pack Helper** button).
+3. Sign in to Steam in your browser and open `https://steamcommunity.com/tradingcards/faq/#pack-helper (suggested)` (or visit the Steam Trading Cards FAQ page and click the floating **Open Booster Pack Helper** button).
 
 ### Notes
 - Runs 100% locally in your browser using your active Steam session—no external servers or credentials are collected.
@@ -44,7 +44,7 @@ An end-to-end Tampermonkey userscript for Steam Booster Pack crafting and Steam 
 ### 快速使用
 1. 安装 [Tampermonkey（篡改猴）](https://www.tampermonkey.net/) 浏览器扩展。
 2. **[点击此处一键安装 Steam Booster Pack Helper](https://raw.githubusercontent.com/J-Y-Yan/steam-booster-pack-helper/main/steam-booster-pack-helper.user.js)**。
-3. 在浏览器登录 Steam 后访问 `https://steamcommunity.com/tradingcards/faq/#pack-helper`（或打开 Steam 集换式卡牌 FAQ 页面，点击右下角悬浮按钮进入）。
+3. 在浏览器登录 Steam 后访问 `https://steamcommunity.com/tradingcards/faq/#pack-helper (建议方案)`（或打开 Steam 集换式卡牌 FAQ 页面，点击右下角悬浮按钮进入）。
 
 ### 说明
 - 脚本完全在本地浏览器运行，直接复用当前 Steam 登录会话，不收集账号凭据、不经过第三方服务器。
