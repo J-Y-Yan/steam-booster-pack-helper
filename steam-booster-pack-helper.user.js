@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Steam Booster Pack Helper (Stage 2)
 // @namespace    local.steam.booster.helper
-// @version      0.8.2
-// @description  Watchlist batch craft & list, auto-refresh on mobile confirm, instant-sell status, grouped collapsible inventory, separated All-Eligible scan list, 460x215 Grid view, and CN/EN toggle
+// @version      0.8.7
+// @description  Watchlist compact/detailed view, filters/sort, collapsible scrollable list, batch craft & list, auto-refresh on mobile confirm, ratio in sell replies, grouped collapsible inventory, separated All-Eligible scan list, 460x215 Grid view, and CN/EN toggle
 // @match        https://steamcommunity.com/tradingcards/faq*
 // @run-at       document-end
 // @grant        none
@@ -64,7 +64,7 @@
       pageTitle: 'Steam 补充包助手',
       jumpBtn: '打开补充包助手',
       appTitle: '补充包助手',
-      stageBadge: '第二阶段 · v0.8.2',
+      stageBadge: '第二阶段 · v0.8.7',
       loading: '正在读取 Steam 会话与可制作游戏列表...',
       loadFailTitle: 'Steam 数据加载失败',
       retry: '重试',
@@ -124,6 +124,33 @@
       watchTitle: '自选目标（<span id="sbh-target-count">{count}</span>）',
       watchHint: '在售 = 最低挂单价 · 求购 = 最高求购价 · 制作与上架前均会实时核价',
       watchEmpty: '尚未添加自选目标，请展开上方「添加 / 移除自选目标」添加游戏。',
+      watchViewToDetailed: '切换详细视图',
+      watchViewToCompact: '切换紧凑视图',
+      watchCollapseBtn: '折叠',
+      watchExpandBtn: '展开',
+      watchSummaryStats: '可制作 {craftable} · 达标 {ok} · 可上架 {mkt}{pendingPart}',
+      watchSummaryPending: ' · 待确认 {pending}',
+      watchFilterAll: '全部',
+      watchFilterActionable: '可操作',
+      watchFilterOk: '达标',
+      watchFilterOwned: '有库存 / 待确认',
+      watchFilterCraftable: '可制作',
+      watchSearchPlaceholder: '筛选自选名称或编号...',
+      watchSortDefault: '排序：默认',
+      watchSortActionable: '排序：可操作优先',
+      watchSortAsk: '排序：在售比例',
+      watchSortBid: '排序：求购比例',
+      watchFilterEmpty: '当前筛选条件下没有匹配的自选目标（共 {total} 款）。',
+      watchFilterReset: '重置筛选',
+      watchShowingCount: '显示 {shown} / {total}',
+      compactPriceLine: '在售 <b>{ask}</b> → <b>{askNet}</b> · 求购 <b>{bid}</b> → <b>{bidNet}</b>',
+      btnCraftShort: '制作',
+      btnSellAskShort: '挂在售',
+      btnSellAskUndercutShort: '压价挂',
+      btnSellBidShort: '秒卖',
+      btnSellCustomShort: '自定义',
+      btnDetailsMore: '详情 ▾',
+      btnDetailsLess: '收起 ▴',
       notEligibleRow: '游戏编号 #{id}（不在当前可制作列表中）',
       removeBtn: '移除',
       metaGemsCost: '#{id} · {gems} 宝石（成本约 {cost}）',
@@ -174,6 +201,18 @@
       confirmCancel: '取消',
       confirmCraftAnyway: '仍要制作',
       confirmSellAnyway: '仍要上架',
+      modalCustomSellTitle: '自定义售价：{name}',
+      customPriceLabel: '买家支付售价（{symbol}）',
+      customRatioLabel: '目标挂刀比例（成本 / 到手）',
+      customRatioNoCost: '未知宝石成本',
+      customQuickAsk: '最低在售 {p}',
+      customQuickUndercut: '压 0.01（{p}）',
+      customQuickBid: '最高求购 {p}',
+      customQuickTarget: '目标比例 {t}',
+      customPreviewNetRow: '实际买家支付 → 税后到手',
+      customPreviewRatioRow: '实际挂刀比例 / 目标上限',
+      customWarnInstantSell: '当前定价不高于最高求购价（{bid}），确认后将直接秒卖成交。',
+      confirmCustomSell: '确认上架',
       modalCraftWarnTitle: '制作前提醒：{name}',
       modalSellWarnTitle: '上架前提醒：{name}',
       modalCostLabel: '补充包成本',
@@ -200,14 +239,19 @@
       actCraftErr: '制作失败：{err}',
       actSellChecking: '正在核查上架前实时价格...',
       actSelling: '正在向 Steam 提交上架请求...',
-      actSellWaitConfirm: '等待 Steam 手机令牌确认上架：{buyer}（到手 {net}），请在 Steam App 确认（确认后自动刷新）。',
-      actSellWaitConfirmBid: '等待 Steam 手机令牌确认秒卖：{buyer}（实收 {net}），确认后将直接售出（确认后自动刷新）。',
-      actSellWaitEmailConfirm: '等待邮箱确认（{domain}）：{buyer}（到手 {net}），确认后自动刷新。',
-      actSellLive: '上架成功：{buyer}（到手 {net}），已直接挂入市场在售。',
-      actSellSoldDirect: '秒卖成功（已售出）：{buyer}（实收 {net}），已直接成交。',
-      actSellConfirmedLive: '已确认上架：{buyer}（到手 {net}），已挂入市场在售。',
-      actSellConfirmedSold: '已确认并售出（秒卖求购）：{buyer}（实收 {net}），已直接成交。',
+      actSellWaitConfirm: '等待 Steam 手机令牌确认上架：{buyer}（到手 {net}，挂刀比例 {ratio}），请在 Steam App 确认（确认后自动刷新）。',
+      actSellWaitConfirmBid: '等待 Steam 手机令牌确认秒卖：{buyer}（实收 {net}，挂刀比例 {ratio}），确认后将直接售出（确认后自动刷新）。',
+      actSellWaitEmailConfirm: '等待邮箱确认（{domain}）：{buyer}（到手 {net}，挂刀比例 {ratio}），确认后自动刷新。',
+      actSellLive: '上架成功：{buyer}（到手 {net}，挂刀比例 {ratio}），已直接挂入市场在售。',
+      actSellSoldDirect: '秒卖成功（已售出）：{buyer}（实收 {net}，挂刀比例 {ratio}），已直接成交。',
+      actSellConfirmedLive: '已确认上架：{buyer}（到手 {net}，挂刀比例 {ratio}），已挂入市场在售。',
+      actSellConfirmedSold: '已确认并售出（秒卖求购）：{buyer}（实收 {net}，挂刀比例 {ratio}），已直接成交。',
       actSellConfirmedGeneric: '手机令牌已确认，库存已自动刷新。',
+      actSellCanceled: '上架确认已取消或未生效（原定价 {buyer}，挂刀比例 {ratio}），补充包已恢复为可上架状态。',
+      actSellCanceledGeneric: '检测到该补充包无待确认挂单（已取消或未提交），已恢复为可上架状态。',
+      actSellStillPendingServer: 'Steam 市场显示该补充包仍有待确认挂单：{buyer}（到手 {net}，挂刀比例 {ratio}）。若已在手机端取消仍显示此状态，请前往 Steam 市场主页（steamcommunity.com/market）移除「待确认的上架物品」后再点刷新库存。',
+      actSellStillPendingServerNoPrice: 'Steam 市场显示该补充包仍有待确认挂单。若已在手机端取消仍显示此状态，请前往 Steam 市场主页（steamcommunity.com/market）移除「待确认的上架物品」后再点刷新库存。',
+      actSellPendingCheckErr: '库存已刷新，但无法向 Steam 市场核实待确认队列（{err}），请稍后重试。',
       actSellErr: '上架失败：{err}',
       actNoSellablePack: '当前没有可上架且未处于待确认状态的补充包。',
       actInvalidPackPrice: '无法计算有效到手价（市场价过低或缺失）。',
@@ -325,7 +369,7 @@
       pageTitle: 'Steam Booster Pack Helper',
       jumpBtn: 'Open Booster Pack Helper',
       appTitle: 'Booster Pack Helper',
-      stageBadge: 'Stage 2 · v0.8.2',
+      stageBadge: 'Stage 2 · v0.8.7',
       loading: 'Loading Steam session and eligible games...',
       loadFailTitle: 'Failed to Load Steam Data',
       retry: 'Retry',
@@ -385,6 +429,33 @@
       watchTitle: 'Watchlist Targets (<span id="sbh-target-count">{count}</span>)',
       watchHint: 'Ask = lowest listing · Fast = highest buy order · Live prices checked before craft or sell',
       watchEmpty: 'No targets added yet. Expand "Add / Remove Watchlist Targets" above.',
+      watchViewToDetailed: 'Detailed View',
+      watchViewToCompact: 'Compact View',
+      watchCollapseBtn: 'Collapse',
+      watchExpandBtn: 'Expand',
+      watchSummaryStats: 'Craftable {craftable} · Target OK {ok} · Marketable {mkt}{pendingPart}',
+      watchSummaryPending: ' · Pending {pending}',
+      watchFilterAll: 'All',
+      watchFilterActionable: 'Actionable',
+      watchFilterOk: 'Target OK',
+      watchFilterOwned: 'Owned / Pending',
+      watchFilterCraftable: 'Craftable',
+      watchSearchPlaceholder: 'Filter watchlist by name or ID...',
+      watchSortDefault: 'Sort: Default',
+      watchSortActionable: 'Sort: Actionable First',
+      watchSortAsk: 'Sort: Ask Ratio',
+      watchSortBid: 'Sort: Bid Ratio',
+      watchFilterEmpty: 'No watchlist targets match the current filter ({total} total).',
+      watchFilterReset: 'Reset Filter',
+      watchShowingCount: 'Showing {shown} / {total}',
+      compactPriceLine: 'Ask <b>{ask}</b> → <b>{askNet}</b> · Bid <b>{bid}</b> → <b>{bidNet}</b>',
+      btnCraftShort: 'Craft',
+      btnSellAskShort: 'Ask',
+      btnSellAskUndercutShort: 'Undercut',
+      btnSellBidShort: 'Bid',
+      btnSellCustomShort: 'Custom',
+      btnDetailsMore: 'Details ▾',
+      btnDetailsLess: 'Less ▴',
       notEligibleRow: 'App ID #{id} (not in eligible list)',
       removeBtn: 'Remove',
       metaGemsCost: '#{id} · {gems} gems (Cost ≈ {cost})',
@@ -435,6 +506,18 @@
       confirmCancel: 'Cancel',
       confirmCraftAnyway: 'Craft Anyway',
       confirmSellAnyway: 'List Anyway',
+      modalCustomSellTitle: 'Custom Sell: {name}',
+      customPriceLabel: 'Buyer Pays ({symbol})',
+      customRatioLabel: 'Target 挂刀比例 (Cost / Net)',
+      customRatioNoCost: 'Gem cost unknown',
+      customQuickAsk: 'Ask {p}',
+      customQuickUndercut: '-0.01 ({p})',
+      customQuickBid: 'Bid {p}',
+      customQuickTarget: 'Target {t}',
+      customPreviewNetRow: 'Actual Buyer Pays → Seller Net',
+      customPreviewRatioRow: 'Actual 挂刀比例 / Target',
+      customWarnInstantSell: 'Price is at or below highest buy order ({bid}) — will instant-sell once confirmed.',
+      confirmCustomSell: 'Confirm Listing',
       modalCraftWarnTitle: 'Pre-Craft Alert: {name}',
       modalSellWarnTitle: 'Pre-Sell Alert: {name}',
       modalCostLabel: 'Pack Cost',
@@ -461,14 +544,19 @@
       actCraftErr: 'Craft failed: {err}',
       actSellChecking: 'Checking live prices before listing...',
       actSelling: 'Submitting market listing to Steam...',
-      actSellWaitConfirm: 'Waiting for Steam Mobile confirmation to list: {buyer} (Net {net}) — auto-refreshing.',
-      actSellWaitConfirmBid: 'Waiting for Steam Mobile confirmation for instant sell: {buyer} (Net {net}) — sells immediately once confirmed.',
-      actSellWaitEmailConfirm: 'Waiting for email confirmation ({domain}): {buyer} (Net {net}) — auto-refreshing.',
-      actSellLive: 'Listed live at {buyer} (Net {net}).',
-      actSellSoldDirect: 'Sold immediately to buy order at {buyer} (Net {net}).',
-      actSellConfirmedLive: 'Confirmed & listed on Market: {buyer} (Net {net}).',
-      actSellConfirmedSold: 'Confirmed & SOLD (instant buy order): {buyer} (Net {net}).',
+      actSellWaitConfirm: 'Waiting for Steam Mobile confirmation to list: {buyer} (Net {net}, 挂刀比例 {ratio}) — auto-refreshing.',
+      actSellWaitConfirmBid: 'Waiting for Steam Mobile confirmation for instant sell: {buyer} (Net {net}, 挂刀比例 {ratio}) — sells immediately once confirmed.',
+      actSellWaitEmailConfirm: 'Waiting for email confirmation ({domain}): {buyer} (Net {net}, 挂刀比例 {ratio}) — auto-refreshing.',
+      actSellLive: 'Listed live at {buyer} (Net {net}, 挂刀比例 {ratio}).',
+      actSellSoldDirect: 'Sold immediately to buy order at {buyer} (Net {net}, 挂刀比例 {ratio}).',
+      actSellConfirmedLive: 'Confirmed & listed on Market: {buyer} (Net {net}, 挂刀比例 {ratio}).',
+      actSellConfirmedSold: 'Confirmed & SOLD (instant buy order): {buyer} (Net {net}, 挂刀比例 {ratio}).',
       actSellConfirmedGeneric: 'Mobile confirmation completed — inventory refreshed.',
+      actSellCanceled: 'Listing confirmation canceled/declined (was {buyer}, 挂刀比例 {ratio}) — pack is unlocked and ready to list.',
+      actSellCanceledGeneric: 'No pending market confirmation found (canceled or not submitted) — pack is unlocked and ready to list.',
+      actSellStillPendingServer: 'Steam Market still holds an unconfirmed listing for this pack: {buyer} (Net {net}, 挂刀比例 {ratio}). If you already canceled in the Mobile App, remove the draft on Steam Market home (steamcommunity.com/market) under "My listings awaiting confirmation", then click Refresh Inventory.',
+      actSellStillPendingServerNoPrice: 'Steam Market still holds an unconfirmed listing for this pack. If you already canceled in the Mobile App, remove the draft on Steam Market home (steamcommunity.com/market) under "My listings awaiting confirmation", then click Refresh Inventory.',
+      actSellPendingCheckErr: 'Inventory synced, but failed to verify pending confirmations with Steam Market ({err}). Please retry shortly.',
       actSellErr: 'Listing failed: {err}',
       actNoSellablePack: 'No marketable pack available to sell (or all are awaiting confirmation).',
       actInvalidPackPrice: 'Cannot compute a valid net seller price (market price too low or missing).',
@@ -675,6 +763,9 @@
       funnelEnabled: true,
       viewMode: 'table',
       gridMetric: 'ask',
+      watchViewMode: 'compact',
+      watchCollapsed: false,
+      watchSort: 'default',
     };
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -693,6 +784,11 @@
         funnelEnabled: typeof saved.funnelEnabled === 'boolean' ? saved.funnelEnabled : true,
         viewMode: saved.viewMode === 'grid' ? 'grid' : 'table',
         gridMetric: saved.gridMetric === 'bid' ? 'bid' : 'ask',
+        watchViewMode: saved.watchViewMode === 'detailed' ? 'detailed' : 'compact',
+        watchCollapsed: typeof saved.watchCollapsed === 'boolean' ? saved.watchCollapsed : false,
+        watchSort: ['default', 'actionable', 'ask_ratio', 'bid_ratio'].includes(saved.watchSort)
+          ? saved.watchSort
+          : 'default',
       };
     } catch {
       return defaults;
@@ -1112,6 +1208,242 @@
     };
   }
 
+  function extractJsVarJson(html, varName) {
+    const markerRe = new RegExp(`\\bvar\\s+${varName}\\s*=\\s*`);
+    const m = markerRe.exec(html);
+    if (!m) return null;
+    let i = m.index + m[0].length;
+    while (i < html.length && /\s/.test(html[i])) i++;
+    const open = html[i];
+    if (open !== '{' && open !== '[') return null;
+    const close = open === '{' ? '}' : ']';
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    for (let j = i; j < html.length; j++) {
+      const ch = html[j];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+      } else if (ch === '"') {
+        inStr = true;
+      } else if (ch === open) {
+        depth++;
+      } else if (ch === close) {
+        depth--;
+        if (depth === 0) {
+          try {
+            return JSON.parse(html.slice(i, j + 1));
+          } catch {
+            return null;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function parseValveSsrMarketHtml(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const scriptEl = doc.querySelector('script[id^="valve-ssr"]');
+    if (!scriptEl || !scriptEl.textContent) return null;
+
+    const rawText = scriptEl.textContent;
+    let ssr;
+    try {
+      ssr = JSON.parse(rawText);
+    } catch {
+      return { ok: false, errKey: 'errUnknownResult', errParams: { code: 'ssr-json' } };
+    }
+
+    const tryParseJson = (val) => {
+      if (typeof val !== 'string') return val;
+      const trimmed = val.trim();
+      if (!trimmed || (trimmed[0] !== '{' && trimmed[0] !== '[')) return val;
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        return val;
+      }
+    };
+
+    const userCfg = tryParseJson(ssr.UserConfig);
+    const hasNonZeroSteamId =
+      (userCfg && userCfg.steamid && String(userCfg.steamid) !== '0' && userCfg.logged_in !== false) ||
+      /\\?"steamid\\?"\s*:\s*\\?"[1-9]\d{4,}\\?"/.test(rawText);
+    if (!hasNonZeroSteamId || userCfg?.logged_in === false) {
+      return { ok: false, loggedOut: true, errKey: 'errLoggedOut' };
+    }
+
+    const pendingByAssetId = {};
+    const possiblePendingByAssetId = {};
+    const activeAssetIds = new Set();
+
+    const SKIP_BRANCH_RE = /^(?:buy_?orders?|history|my_?history|recent|popular|search|game_?filters?|facets?|Config|UserConfig|WebConfig|clientAssets)$/i;
+    const CONFIRM_KEY_RE = /confirm|pending|unconfirmed|await/i;
+    const ACTIVE_KEY_RE = /^(?:listings|active_?listings|sell_?listings|my_?active_?listings)$/i;
+
+    const recordListingPrice = (node) => {
+      const netUnits = Number(node.converted_price ?? node.price ?? node.seller_price ?? node.original_price) || 0;
+      const feeUnits = Number(node.converted_fee ?? node.fee ?? node.steam_fee) || 0;
+      const buyerUnits = netUnits > 0
+        ? (feeUnits > 0 ? netUnits + feeUnits : buyerPaysForSellerReceives(netUnits))
+        : 0;
+      return { listingid: String(node.listingid || node.listing_id || ''), netUnits, buyerUnits };
+    };
+
+    const visited = new Set();
+    const walk = (rawNode, path, depth) => {
+      if (depth > 28 || rawNode === null || rawNode === undefined) return;
+      const node = typeof rawNode === 'string' ? tryParseJson(rawNode) : rawNode;
+      if (!node || typeof node !== 'object') return;
+      if (visited.has(node)) return;
+      visited.add(node);
+
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) {
+          walk(node[i], path, depth + 1);
+        }
+        return;
+      }
+
+      // 1) Listing object with nested `asset`
+      if (node.asset && typeof node.asset === 'object' && !Array.isArray(node.asset)) {
+        const a = node.asset;
+        if (String(a.appid) === '753' && String(a.contextid) === '6') {
+          const aid = String(a.id || a.assetid || '');
+          if (aid) {
+            const pathHasConfirm = path.some((k) => CONFIRM_KEY_RE.test(k));
+            const nodeHasConfirm = Boolean(
+              node.needs_confirmation ||
+              node.awaiting_confirmation ||
+              node.requires_confirmation ||
+              node.bNeedsConfirmation ||
+              node.needs_mobile_confirmation ||
+              node.needs_email_confirmation
+            );
+            const pathHasActive = path.some((k) => ACTIVE_KEY_RE.test(k)) && !pathHasConfirm;
+            if (pathHasConfirm || nodeHasConfirm) {
+              pendingByAssetId[aid] = recordListingPrice(node);
+            } else if (pathHasActive || node.active === true || node.active === 1) {
+              activeAssetIds.add(aid);
+            } else {
+              possiblePendingByAssetId[aid] = recordListingPrice(node);
+            }
+          }
+        }
+      }
+
+      // 2) Direct 753/6 asset object
+      if (String(node.appid) === '753' && String(node.contextid) === '6') {
+        const aid = String(node.id || node.assetid || '');
+        if (aid && !activeAssetIds.has(aid) && !pendingByAssetId[aid]) {
+          const pathHasConfirm = path.some((k) => CONFIRM_KEY_RE.test(k));
+          const pathHasActive = path.some((k) => ACTIVE_KEY_RE.test(k)) && !pathHasConfirm;
+          if (pathHasConfirm) {
+            pendingByAssetId[aid] = { listingid: '', netUnits: 0, buyerUnits: 0 };
+          } else if (!pathHasActive && !possiblePendingByAssetId[aid]) {
+            possiblePendingByAssetId[aid] = { listingid: '', netUnits: 0, buyerUnits: 0 };
+          }
+        }
+      }
+
+      for (const [k, v] of Object.entries(node)) {
+        if (SKIP_BRANCH_RE.test(k)) continue;
+        walk(v, [...path, k], depth + 1);
+      }
+    };
+
+    if (ssr.loaderData) walk(ssr.loaderData, ['loaderData'], 0);
+    if (ssr.renderContext) walk(ssr.renderContext, ['renderContext'], 0);
+
+    for (const [aid, info] of Object.entries(possiblePendingByAssetId)) {
+      if (!activeAssetIds.has(aid) && !pendingByAssetId[aid]) {
+        pendingByAssetId[aid] = info;
+      }
+    }
+
+    return { ok: true, pendingByAssetId, activeAssetIds, source: 'market-ssr' };
+  }
+
+  async function fetchPendingFromMarketPage() {
+    let res;
+    try {
+      res = await fetch('https://steamcommunity.com/market/', {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+    } catch (err) {
+      return { ok: false, errKey: 'errNet', errParams: { msg: err.message } };
+    }
+    if (res.status === 429) return { ok: false, rateLimited: true, errKey: 'err429' };
+    if ((res.redirected && res.url.includes('/login/')) || res.status === 401 || res.status === 403) {
+      return { ok: false, loggedOut: true, errKey: 'errLoggedOut' };
+    }
+    if (!res.ok) return { ok: false, httpStatus: res.status, errKey: 'errHttp', errParams: { code: res.status } };
+
+    let html;
+    try {
+      html = await res.text();
+    } catch (err) {
+      return { ok: false, errKey: 'errNet', errParams: { msg: err.message } };
+    }
+
+    // Modern Valve React SSR Steam Community Market page
+    if (html.includes('valve-ssr')) {
+      const ssrParsed = parseValveSsrMarketHtml(html);
+      if (ssrParsed) return ssrParsed;
+    }
+
+    // Legacy PHP Steam Community Market page fallback
+    if (/g_steamID\s*=\s*(?:false|"0"|'0')\b/.test(html)) {
+      return { ok: false, loggedOut: true, errKey: 'errLoggedOut' };
+    }
+    if (!html.includes('g_steamID') && !html.includes('g_rgWalletInfo') && !html.includes('market_page')) {
+      return { ok: false, errKey: 'errUnknownResult', errParams: { code: 'market-html' } };
+    }
+
+    const decoded = html.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
+    const pendingByAssetId = {};
+    const activeAssetIds = new Set();
+
+    const activeRe = /RemoveMarketListing\s*\(\s*['"][^'"]*['"]\s*,\s*['"]?\d+['"]?\s*,\s*['"]?(\d+)['"]?\s*,\s*['"]?(\d+)['"]?\s*,\s*['"]?(\d+)['"]?\s*\)/g;
+    let am;
+    while ((am = activeRe.exec(decoded)) !== null) {
+      if (am[1] === '753' && am[2] === '6' && am[3]) activeAssetIds.add(am[3]);
+    }
+
+    if (!decoded.toLowerCase().includes('cancelmarketlistingconfirmation')) {
+      return { ok: true, pendingByAssetId, activeAssetIds, source: 'market-html' };
+    }
+
+    const pendingRe = /CancelMarketListingConfirmation\s*\(\s*['"][^'"]*['"]\s*,\s*['"]?(\d+)['"]?\s*,\s*['"]?(\d+)['"]?\s*,\s*['"]?(\d+)['"]?\s*,\s*['"]?(\d+)['"]?\s*\)/g;
+    let pm;
+    while ((pm = pendingRe.exec(decoded)) !== null) {
+      const [, listingid, appid, contextid, assetid] = pm;
+      if (appid === '753' && contextid === '6' && assetid) {
+        pendingByAssetId[assetid] = { listingid, netUnits: 0, buyerUnits: 0 };
+      }
+    }
+
+    const rgAssets = extractJsVarJson(html, 'g_rgAssets');
+    const ctx6 = rgAssets && typeof rgAssets === 'object' ? rgAssets['753']?.['6'] : null;
+    if (ctx6 && typeof ctx6 === 'object') {
+      for (const aid of Object.keys(ctx6)) {
+        if (aid && !activeAssetIds.has(aid) && !pendingByAssetId[aid]) {
+          pendingByAssetId[aid] = { listingid: '', netUnits: 0, buyerUnits: 0 };
+        }
+      }
+    }
+
+    return { ok: true, pendingByAssetId, activeAssetIds, source: 'market-html' };
+  }
+
+  async function fetchPendingMarketListings() {
+    return fetchPendingFromMarketPage();
+  }
+
   // ---------- Hash Resolution ----------
   function resolveHashInfo(appid, eligibleMap, state, discoveredHashes = {}) {
     const id = String(appid);
@@ -1456,6 +1788,27 @@
         background: #131c29; border: 1px solid #29384d; border-radius: 10px;
         padding: 12px; margin-top: 10px;
       }
+      .sbh-item-card.compact { padding: 8px 11px; margin-top: 7px; }
+      .sbh-item-card.compact .sbh-meta { margin-top: 0; }
+      .sbh-watch-toggle {
+        background: transparent; border: none; color: inherit; padding: 0;
+        display: inline-flex; align-items: center; gap: 6px;
+        font: inherit; cursor: pointer; user-select: none;
+      }
+      .sbh-watch-toggle:hover { color: #7cc4ff; }
+      .sbh-caret { display: inline-block; width: 12px; color: #9ab0c9; font-size: 13px; text-align: center; }
+      .sbh-watch-toolbar {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+        gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #243347;
+      }
+      .sbh-watch-search { width: 185px; padding: 5px 9px; font-size: 12px; }
+      .sbh-watch-sort { width: auto; padding: 5px 8px; font-size: 12px; cursor: pointer; }
+      .sbh-targets-wrap {
+        max-height: 580px; overflow-y: auto; margin-top: 6px; padding-right: 3px;
+      }
+      .sbh-compact-drawer {
+        margin-top: 8px; padding-top: 8px; border-top: 1px solid #223045;
+      }
       .sbh-action-msg {
         margin-top: 8px; padding: 6px 10px; border-radius: 7px; font-size: 12px;
         border: 1px solid transparent;
@@ -1641,7 +1994,7 @@
     const actionMessages = {};
     const busyAppIds = new Set();
     const busyAssetIds = new Set();
-    const pendingConfirmMeta = {}; // assetid -> { appid, isInstantSell, buyer, net }
+    const pendingConfirmMeta = {}; // assetid -> { appid, isInstantSell, buyer, net, ratio, createdAt }
     let pendingPollTimer = null;
     let pendingPollInFlight = false;
     let pendingPollAttempts = 0;
@@ -1659,6 +2012,9 @@
     let scanScope = 'watchlist'; // 'watchlist' | 'all'
     let scanFilter = 'all';
     let scanSort = 'ask_ratio';
+    let watchFilter = 'all'; // 'all' | 'actionable' | 'ok' | 'owned' | 'craftable'
+    let watchQuery = '';
+    const expandedWatchIds = new Set();
     let searchQuery = '';
     let importDetailsOpen = false;
     let watchManageOpen = false;
@@ -1709,6 +2065,8 @@
 
     const onVisibilityChange = () => {
       if (!document.hidden && state.pendingConfirmAssetIds.length) {
+        pendingPollAttempts = 0;
+        startPendingPoll();
         pollPendingOnce();
       }
     };
@@ -1749,7 +2107,8 @@
 
     const markPendingConfirm = (assetid, meta = null) => {
       const id = String(assetid);
-      if (meta) pendingConfirmMeta[id] = meta;
+      if (meta) pendingConfirmMeta[id] = { ...meta, createdAt: Date.now() };
+      else if (!pendingConfirmMeta[id]) pendingConfirmMeta[id] = { createdAt: Date.now() };
       if (!state.pendingConfirmAssetIds.includes(id)) {
         state.pendingConfirmAssetIds.push(id);
         saveState(state);
@@ -1937,6 +2296,215 @@
       });
     }
 
+    // ---------- Interactive Custom Sell Modal (Live Price <-> Ratio Sync) ----------
+    function openCustomSellModal({ id, g, pack, cached, cfg }) {
+      return new Promise((resolve) => {
+        document.querySelector('.sbh-modal-backdrop')?.remove();
+        const backdrop = document.createElement('div');
+        backdrop.className = 'sbh-modal-backdrop';
+
+        const divisor = Math.pow(10, cfg.decimals);
+        const gemCost = g ? (Number(g.price) || 0) : 0;
+        const packCost = gemCost ? (gemCost / 1000) * state.sackPrice : null;
+        const hasCost = packCost !== null && packCost > 0;
+        const displayName = getDisplayName(g, pack.name);
+
+        const initialUnits = cached.askUnits && cached.askUnits >= 3
+          ? cached.askUnits
+          : (hasCost
+            ? buyerPaysForSellerReceives(Math.max(1, Math.ceil((packCost / state.targetRatio) * divisor - 1e-9)))
+            : 200);
+        const initialPriceStr = (initialUnits / divisor).toFixed(cfg.decimals);
+
+        const quickBtns = [];
+        if (cached.askUnits && cached.askUnits >= 3) {
+          quickBtns.push(`<button class="sbh-btn small secondary" type="button" data-q-units="${cached.askUnits}">${escapeHtml(t('customQuickAsk', { p: formatUnits(cached.askUnits, activeCurrency) }))}</button>`);
+          if (cached.askUnits > 3) {
+            const uc = Math.max(3, cached.askUnits - 1);
+            quickBtns.push(`<button class="sbh-btn small secondary" type="button" data-q-units="${uc}">${escapeHtml(t('customQuickUndercut', { p: formatUnits(uc, activeCurrency) }))}</button>`);
+          }
+        }
+        if (cached.bidUnits && cached.bidUnits >= 3) {
+          quickBtns.push(`<button class="sbh-btn small secondary" type="button" data-q-units="${cached.bidUnits}">${escapeHtml(t('customQuickBid', { p: formatUnits(cached.bidUnits, activeCurrency) }))}</button>`);
+        }
+        if (hasCost) {
+          quickBtns.push(`<button class="sbh-btn small secondary" type="button" data-q-ratio="${state.targetRatio}">${escapeHtml(t('customQuickTarget', { t: state.targetRatio.toFixed(2) }))}</button>`);
+        }
+
+        const modal = document.createElement('div');
+        modal.className = 'sbh-modal';
+        modal.innerHTML = `
+          <div style="font-size:15px;font-weight:700;color:#e6edf5;">${escapeHtml(t('modalCustomSellTitle', { name: displayName }))}</div>
+          <div class="sbh-meta" style="margin-top:4px;">
+            ${hasCost ? escapeHtml(t('metaGemsCost', { id, gems: gemCost, cost: packCost.toFixed(2) })) : `#${escapeHtml(id)}`}
+          </div>
+          ${quickBtns.length ? `<div class="sbh-row" style="margin-top:10px;gap:6px;">${quickBtns.join('')}</div>` : ''}
+          <div class="sbh-grid" style="margin-top:12px;">
+            <div>
+              <label class="sbh-label" for="sbh-cs-price">${escapeHtml(t('customPriceLabel', { symbol: cfg.symbol }))}</label>
+              <input class="sbh-input" id="sbh-cs-price" type="number" step="0.01" min="0.03" value="${escapeHtml(initialPriceStr)}" />
+            </div>
+            <div>
+              <label class="sbh-label" for="sbh-cs-ratio">${escapeHtml(t('customRatioLabel'))}</label>
+              <input class="sbh-input" id="sbh-cs-ratio" type="number" step="0.005" min="0.01" ${hasCost ? '' : `disabled placeholder="${escapeHtml(t('customRatioNoCost'))}"`} />
+            </div>
+          </div>
+          <div class="sbh-item-card" style="margin-top:12px;">
+            <div class="sbh-row" style="justify-content:space-between;">
+              <span class="sbh-meta" style="margin:0;">${escapeHtml(t('customPreviewNetRow'))}</span>
+              <b id="sbh-cs-net" style="font-size:13px;">—</b>
+            </div>
+            <div class="sbh-row" style="justify-content:space-between;margin-top:6px;">
+              <span class="sbh-meta" style="margin:0;">${escapeHtml(t('customPreviewRatioRow'))}</span>
+              <b id="sbh-cs-actual-ratio" style="font-size:13px;">—</b>
+            </div>
+          </div>
+          <ul class="sbh-warn-list" id="sbh-cs-warns" style="display:none;"></ul>
+          <div class="sbh-row" style="justify-content:flex-end;margin-top:14px;">
+            <button class="sbh-btn small secondary" type="button" id="sbh-cs-cancel">${escapeHtml(t('confirmCancel'))}</button>
+            <button class="sbh-btn small sell" type="button" id="sbh-cs-ok">${escapeHtml(t('confirmCustomSell'))}</button>
+          </div>`;
+
+        const priceInput = modal.querySelector('#sbh-cs-price');
+        const ratioInput = modal.querySelector('#sbh-cs-ratio');
+        const netOutEl = modal.querySelector('#sbh-cs-net');
+        const ratioOutEl = modal.querySelector('#sbh-cs-actual-ratio');
+        const warnsEl = modal.querySelector('#sbh-cs-warns');
+        const okBtn = modal.querySelector('#sbh-cs-ok');
+
+        let selectedBuyerUnits = null;
+
+        const renderPreview = (desiredBuyerUnits, netUnits) => {
+          if (!desiredBuyerUnits || desiredBuyerUnits < 3 || !netUnits || netUnits <= 0) {
+            selectedBuyerUnits = null;
+            netOutEl.textContent = '—';
+            ratioOutEl.textContent = '—';
+            ratioOutEl.className = '';
+            warnsEl.innerHTML = '';
+            warnsEl.style.display = 'none';
+            okBtn.disabled = true;
+            return null;
+          }
+
+          const actualBuyerUnits = buyerPaysForSellerReceives(netUnits);
+          selectedBuyerUnits = actualBuyerUnits;
+          const netVal = netUnits / divisor;
+          const actualRatio = hasCost && netVal > 0 ? packCost / netVal : null;
+
+          netOutEl.textContent = `${formatUnits(actualBuyerUnits, activeCurrency)} → ${formatUnits(netUnits, activeCurrency)}`;
+          if (actualRatio !== null) {
+            ratioOutEl.textContent = `${actualRatio.toFixed(4)} / ${state.targetRatio.toFixed(2)}`;
+            ratioOutEl.className = actualRatio <= state.targetRatio + 1e-9 ? 'sbh-ok-txt' : 'sbh-bad-txt';
+          } else {
+            ratioOutEl.textContent = `— / ${state.targetRatio.toFixed(2)}`;
+            ratioOutEl.className = '';
+          }
+
+          const warns = [];
+          if (actualRatio !== null && actualRatio > state.targetRatio + 1e-9) {
+            warns.push(t('warnSellBad', { r: actualRatio.toFixed(4), t: state.targetRatio.toFixed(2) }));
+          }
+          if (actualBuyerUnits !== desiredBuyerUnits) {
+            warns.push(t('warnRounding', {
+              actual: formatUnits(actualBuyerUnits, activeCurrency),
+              desired: formatUnits(desiredBuyerUnits, activeCurrency),
+            }));
+          }
+          if (cached.bidUnits && actualBuyerUnits <= cached.bidUnits) {
+            warns.push(t('customWarnInstantSell', { bid: formatUnits(cached.bidUnits, activeCurrency) }));
+          }
+
+          if (warns.length) {
+            warnsEl.innerHTML = warns.map((w) => `<li>${escapeHtml(w)}</li>`).join('');
+            warnsEl.style.display = 'block';
+          } else {
+            warnsEl.innerHTML = '';
+            warnsEl.style.display = 'none';
+          }
+          okBtn.disabled = false;
+          return { actualBuyerUnits, netUnits, actualRatio };
+        };
+
+        const syncFromPrice = () => {
+          const desiredBuyerUnits = parsePriceToMinorUnits(priceInput.value, activeCurrency);
+          if (!desiredBuyerUnits || desiredBuyerUnits < 3) {
+            if (hasCost && document.activeElement !== ratioInput) ratioInput.value = '';
+            renderPreview(null, null);
+            return;
+          }
+          const netUnits = sellerReceivesFromBuyerPays(desiredBuyerUnits);
+          const preview = renderPreview(desiredBuyerUnits, netUnits);
+          if (hasCost && document.activeElement !== ratioInput) {
+            ratioInput.value = preview && preview.actualRatio !== null ? preview.actualRatio.toFixed(4) : '';
+          }
+        };
+
+        const syncFromRatio = () => {
+          if (!hasCost) return;
+          const r = parseFloat(ratioInput.value);
+          if (!Number.isFinite(r) || r <= 0) {
+            if (document.activeElement !== priceInput) priceInput.value = '';
+            renderPreview(null, null);
+            return;
+          }
+          const rawNetUnits = (packCost / r) * divisor;
+          const netUnits = Math.max(1, Math.ceil(rawNetUnits - 1e-9));
+          const actualBuyerUnits = buyerPaysForSellerReceives(netUnits);
+          if (document.activeElement !== priceInput) {
+            priceInput.value = (actualBuyerUnits / divisor).toFixed(cfg.decimals);
+          }
+          renderPreview(actualBuyerUnits, netUnits);
+        };
+
+        priceInput.addEventListener('input', syncFromPrice);
+        ratioInput.addEventListener('input', syncFromRatio);
+
+        modal.querySelectorAll('[data-q-units]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const units = Number(btn.dataset.qUnits);
+            priceInput.value = (units / divisor).toFixed(cfg.decimals);
+            syncFromPrice();
+          });
+        });
+        modal.querySelectorAll('[data-q-ratio]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const r = Number(btn.dataset.qRatio);
+            ratioInput.value = r.toFixed(2);
+            syncFromRatio();
+          });
+        });
+
+        const finish = (val) => {
+          document.removeEventListener('keydown', onKey);
+          backdrop.remove();
+          resolve(val);
+        };
+        const onKey = (ev) => {
+          if (ev.key === 'Escape') finish(null);
+          else if (ev.key === 'Enter' && !okBtn.disabled && selectedBuyerUnits) {
+            ev.preventDefault();
+            finish(selectedBuyerUnits);
+          }
+        };
+        document.addEventListener('keydown', onKey);
+
+        backdrop.addEventListener('click', (ev) => {
+          if (ev.target === backdrop) finish(null);
+        });
+        modal.querySelector('#sbh-cs-cancel').addEventListener('click', () => finish(null));
+        okBtn.addEventListener('click', () => {
+          if (!okBtn.disabled && selectedBuyerUnits) finish(selectedBuyerUnits);
+        });
+
+        backdrop.appendChild(modal);
+        document.body.appendChild(backdrop);
+
+        syncFromPrice();
+        priceInput.focus();
+        priceInput.select();
+      });
+    }
+
     // ---------- Inventory Refresh ----------
     async function refreshInventory(quiet = false) {
       if (!quiet) {
@@ -1957,24 +2525,121 @@
       ownedPacksByAppId = res.byAppId;
       discoveredHashes = { ...discoveredHashes, ...res.discoveredHashes };
 
-      // Detect assets that left inventory (= confirmed in Steam Mobile App)
+      // Detect assets that left inventory (= confirmed) OR disappeared from Steam's listings_to_confirm (= declined/canceled)
       const currentAssetIds = new Set(ownedPacksAll.map((p) => p.assetid));
-      const confirmedIds = state.pendingConfirmAssetIds.filter((aid) => !currentAssetIds.has(aid));
-      const remainingPending = state.pendingConfirmAssetIds.filter((aid) => currentAssetIds.has(aid));
+      const packByAssetId = {};
+      for (const p of ownedPacksAll) packByAssetId[p.assetid] = p;
 
-      if (confirmedIds.length > 0) {
+      const confirmedIds = state.pendingConfirmAssetIds.filter((aid) => !currentAssetIds.has(aid));
+      let remainingPending = state.pendingConfirmAssetIds.filter((aid) => currentAssetIds.has(aid));
+      const canceledIds = [];
+      let syncedAdded = false;
+      let pendingRes = null;
+
+      if (remainingPending.length > 0 || !quiet) {
+        pendingRes = await fetchPendingMarketListings();
+        if (pendingRes.ok) {
+          const stillPending = [];
+          const now = Date.now();
+          for (const aid of remainingPending) {
+            if (pendingRes.activeAssetIds?.has(aid)) {
+              confirmedIds.push(aid);
+            } else if (pendingRes.pendingByAssetId[aid]) {
+              stillPending.push(aid);
+            } else {
+              const meta = pendingConfirmMeta[aid];
+              if (quiet && meta?.createdAt && now - meta.createdAt < 4000) {
+                stillPending.push(aid);
+              } else {
+                canceledIds.push(aid);
+              }
+            }
+          }
+          // Sync any 753/6 packs Steam reports as awaiting confirmation (e.g. from another tab or prior session)
+          for (const aid of Object.keys(pendingRes.pendingByAssetId)) {
+            if (currentAssetIds.has(aid) && !stillPending.includes(aid) && !confirmedIds.includes(aid)) {
+              stillPending.push(aid);
+              syncedAdded = true;
+            }
+          }
+          remainingPending = stillPending;
+
+          // Backfill price/net/ratio metadata from Steam Market response and surface clear message on manual refresh/load
+          const cfg = getCurrencyCfg(activeCurrency);
+          const divisor = Math.pow(10, cfg.decimals);
+          for (const aid of remainingPending) {
+            const pInfo = pendingRes.pendingByAssetId[aid];
+            const pack = packByAssetId[aid];
+            const appid = pendingConfirmMeta[aid]?.appid || pack?.appid;
+            if (pInfo && pInfo.netUnits > 0 && (!pendingConfirmMeta[aid] || !pendingConfirmMeta[aid].buyer)) {
+              const g = appid ? eligibleMap[appid] : null;
+              const gemCost = g ? (Number(g.price) || 0) : 0;
+              const packCost = gemCost ? (gemCost / 1000) * state.sackPrice : null;
+              const netVal = pInfo.netUnits / divisor;
+              const ratio = packCost !== null && netVal > 0 ? (packCost / netVal).toFixed(4) : '—';
+              pendingConfirmMeta[aid] = {
+                ...(pendingConfirmMeta[aid] || {}),
+                appid: appid || '',
+                isInstantSell: false,
+                buyer: formatUnits(pInfo.buyerUnits, activeCurrency),
+                net: formatUnits(pInfo.netUnits, activeCurrency),
+                ratio,
+              };
+            }
+            if (!quiet && appid) {
+              const meta = pendingConfirmMeta[aid];
+              if (meta?.buyer) {
+                setActionMsg(appid, 'warn', 'actSellStillPendingServer', {
+                  buyer: meta.buyer,
+                  net: meta.net,
+                  ratio: meta.ratio || '—',
+                });
+              } else {
+                setActionMsg(appid, 'warn', 'actSellStillPendingServerNoPrice');
+              }
+            }
+          }
+        } else if (!quiet && remainingPending.length > 0) {
+          const errStr = formatResError(pendingRes);
+          for (const aid of remainingPending) {
+            const appid = pendingConfirmMeta[aid]?.appid || packByAssetId[aid]?.appid;
+            if (appid) setActionMsg(appid, 'warn', 'actSellPendingCheckErr', { err: errStr });
+          }
+          setProgress(progressDone, progressTotal, 'actSellPendingCheckErr', { err: errStr });
+        }
+      }
+
+      if (confirmedIds.length > 0 || canceledIds.length > 0 || syncedAdded) {
         state.pendingConfirmAssetIds = remainingPending;
         saveState(state);
+
         for (const aid of confirmedIds) {
           const meta = pendingConfirmMeta[aid];
           delete pendingConfirmMeta[aid];
-          if (meta) {
+          if (meta && meta.buyer) {
+            const appid = meta.appid || packByAssetId[aid]?.appid;
             const msgKey = meta.isInstantSell ? 'actSellConfirmedSold' : 'actSellConfirmedLive';
-            const msgParams = { buyer: meta.buyer, net: meta.net };
-            setActionMsg(meta.appid, 'ok', msgKey, msgParams);
+            const msgParams = { buyer: meta.buyer, net: meta.net, ratio: meta.ratio || '—' };
+            if (appid) setActionMsg(appid, 'ok', msgKey, msgParams);
             setProgress(1, 1, msgKey, msgParams);
           } else {
+            const appid = meta?.appid || packByAssetId[aid]?.appid;
+            if (appid) setActionMsg(appid, 'ok', 'actSellConfirmedGeneric');
             setProgress(1, 1, 'actSellConfirmedGeneric');
+          }
+        }
+
+        for (const aid of canceledIds) {
+          const meta = pendingConfirmMeta[aid];
+          delete pendingConfirmMeta[aid];
+          const appid = meta?.appid || packByAssetId[aid]?.appid;
+          if (meta && meta.buyer) {
+            const msgParams = { buyer: meta.buyer, net: meta.net, ratio: meta.ratio || '—' };
+            if (appid) setActionMsg(appid, 'info', 'actSellCanceled', msgParams);
+            setProgress(1, 1, 'actSellCanceled', msgParams);
+          } else {
+            if (appid) setActionMsg(appid, 'info', 'actSellCanceledGeneric');
+            setProgress(1, 1, 'actSellCanceledGeneric');
           }
         }
       }
@@ -2059,7 +2724,7 @@
           if (vol < 5) warnings.push(t('warnLowVol', { vol }));
         }
 
-        if (warnings.length > 0) {
+        if (warnings.length > 0 && mode !== 'custom') {
           const rows = [
             [t('modalGemsLabel'), `${gemCost} (${formatUnits(Math.round(askEv.packCost * Math.pow(10, getCurrencyCfg(activeCurrency).decimals)), activeCurrency)})`],
             [t('modalAskRow'), askEv.ratio !== null ? `${formatUnits(askEv.buyerUnits, activeCurrency)} → ${formatUnits(askEv.netUnits, activeCurrency)} (${askEv.ratio.toFixed(4)})` : '—'],
@@ -2301,16 +2966,14 @@
       let customBuyerUnits = null;
       if (mode === 'custom') {
         const cached = watchPriceCache[id] || {};
-        const sample = cached.askUnits ? (cached.askUnits / 100).toFixed(2) : '2.00';
-        const raw = prompt(t('promptCustomSell', { sample }), sample);
-        if (raw === null) return;
-        customBuyerUnits = parsePriceToMinorUnits(raw, activeCurrency);
-        if (!customBuyerUnits || customBuyerUnits < 3) {
-          setActionMsg(id, 'warn', 'invalidPrice');
-          renderTargets();
-          renderOwnedInventory();
-          return;
-        }
+        customBuyerUnits = await openCustomSellModal({
+          id,
+          g: eligibleMap[id],
+          pack,
+          cached,
+          cfg,
+        });
+        if (!customBuyerUnits || customBuyerUnits < 3) return;
       }
 
       busyAppIds.add(id);
@@ -2366,7 +3029,7 @@
           }));
         }
 
-        if (warnings.length > 0) {
+        if (warnings.length > 0 && mode !== 'custom') {
           const rows = [
             [t('modalListPriceRow'), `${formatUnits(actualBuyerUnits, activeCurrency)} → ${formatUnits(netUnits, activeCurrency)}`],
             ...(packCost !== null ? [[t('modalCostLabel'), `${gemCost} (${packCost.toFixed(2)})`]] : []),
@@ -2397,16 +3060,18 @@
 
         const buyerStr = formatUnits(actualBuyerUnits, activeCurrency);
         const netStr = formatUnits(netUnits, activeCurrency);
+        const ratioStr = ratio !== null ? ratio.toFixed(4) : '—';
         const isInstantSell = mode === 'bid' || (Boolean(entry.bidUnits) && actualBuyerUnits <= entry.bidUnits);
 
         if (sellRes.requiresConfirmation) {
-          markPendingConfirm(pack.assetid, { appid: id, isInstantSell, buyer: buyerStr, net: netStr });
+          markPendingConfirm(pack.assetid, { appid: id, isInstantSell, buyer: buyerStr, net: netStr, ratio: ratioStr });
           const msgKey = sellRes.needsEmailConfirm
             ? 'actSellWaitEmailConfirm'
             : (isInstantSell ? 'actSellWaitConfirmBid' : 'actSellWaitConfirm');
           const msgParams = {
             buyer: buyerStr,
             net: netStr,
+            ratio: ratioStr,
             domain: sellRes.emailDomain || 'email',
           };
           setActionMsg(id, 'warn', msgKey, msgParams);
@@ -2420,6 +3085,7 @@
           setActionMsg(id, 'ok', okKey, {
             buyer: buyerStr,
             net: netStr,
+            ratio: ratioStr,
           });
         }
         updateMetaCounters();
@@ -2591,7 +3257,7 @@
             setProgress(i, toSell.length, 'statusStopped');
             break;
           }
-          const { pack, g, netUnits, actualBuyerUnits } = toSell[i];
+          const { pack, g, netUnits, actualBuyerUnits, ratio } = toSell[i];
           setProgress(i, toSell.length, 'batchSellProgress', {
             i: i + 1,
             n: toSell.length,
@@ -2600,6 +3266,7 @@
 
           const buyerStr = formatUnits(actualBuyerUnits, activeCurrency);
           const netStr = formatUnits(netUnits, activeCurrency);
+          const ratioStr = ratio !== null && ratio !== undefined ? ratio.toFixed(4) : '—';
           const entry = watchPriceCache[pack.appid] || {};
           const isInstantSell = Boolean(entry.bidUnits) && actualBuyerUnits <= entry.bidUnits;
 
@@ -2613,13 +3280,14 @@
             }
           } else if (sellRes.requiresConfirmation) {
             confirmCount++;
-            markPendingConfirm(pack.assetid, { appid: pack.appid, isInstantSell, buyer: buyerStr, net: netStr });
+            markPendingConfirm(pack.assetid, { appid: pack.appid, isInstantSell, buyer: buyerStr, net: netStr, ratio: ratioStr });
             const msgKey = sellRes.needsEmailConfirm
               ? 'actSellWaitEmailConfirm'
               : (isInstantSell ? 'actSellWaitConfirmBid' : 'actSellWaitConfirm');
             setActionMsg(pack.appid, 'warn', msgKey, {
               buyer: buyerStr,
               net: netStr,
+              ratio: ratioStr,
               domain: sellRes.emailDomain || 'email',
             });
           } else {
@@ -2631,6 +3299,7 @@
             setActionMsg(pack.appid, 'ok', isInstantSell ? 'actSellSoldDirect' : 'actSellLive', {
               buyer: buyerStr,
               net: netStr,
+              ratio: ratioStr,
             });
           }
           updateMetaCounters();
@@ -2944,41 +3613,196 @@
       renderScanner();
     }
 
+    // ---------- Watchlist Header & Controls Sync ----------
+    function updateWatchHeaderUi() {
+      if (!ui.watchBodyEl) return;
+      const collapsed = Boolean(state.watchCollapsed);
+      ui.watchBodyEl.style.display = collapsed ? 'none' : '';
+      if (ui.watchCaretEl) ui.watchCaretEl.textContent = collapsed ? '▸' : '▾';
+      if (ui.watchToggleBtn) ui.watchToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      if (ui.watchCollapseBtn) {
+        ui.watchCollapseBtn.textContent = collapsed ? t('watchExpandBtn') : t('watchCollapseBtn');
+      }
+      if (ui.watchViewToggleBtn) {
+        const isCompact = state.watchViewMode !== 'detailed';
+        ui.watchViewToggleBtn.textContent = isCompact ? t('watchViewToDetailed') : t('watchViewToCompact');
+      }
+    }
+
     // ---------- Render Watchlist Cards ----------
     function renderTargets() {
       if (!ui.targetsEl) return;
       ui.targetCountEl.textContent = String(state.targets.length);
       if (ui.btnBatchCraft) ui.btnBatchCraft.disabled = isScanning || !state.targets.length;
       if (ui.btnBatchSell) ui.btnBatchSell.disabled = isScanning || !state.targets.length;
+      updateWatchHeaderUi();
       renderWatchManagePanel();
 
       if (!state.targets.length) {
+        if (ui.watchSummaryEl) ui.watchSummaryEl.textContent = '';
+        if (ui.watchToolbarEl) ui.watchToolbarEl.style.display = 'none';
+        if (ui.watchShowingEl) ui.watchShowingEl.textContent = '';
         ui.targetsEl.innerHTML = `<div class="sbh-meta" style="margin-top:8px;">${escapeHtml(t('watchEmpty'))}</div>`;
         return;
       }
 
-      ui.targetsEl.innerHTML = '';
-      state.targets.forEach((target, idx) => {
+      if (ui.watchToolbarEl) ui.watchToolbarEl.style.display = 'flex';
+
+      let craftableCount = 0;
+      let targetOkCount = 0;
+      let marketableCount = 0;
+      let pendingCount = 0;
+
+      const enriched = state.targets.map((target, origIdx) => {
         const id = String(target.appid);
         const g = eligibleMap[id];
+        if (!g) {
+          return {
+            target,
+            origIdx,
+            id,
+            g: null,
+            owned: { total: 0, marketable: 0, locked: 0, pending: 0, firstSellable: null, list: [] },
+            askEval: { ratio: null, packCost: 0, buyerUnits: null, netUnits: null },
+            bidEval: { ratio: null, packCost: 0, buyerUnits: null, netUnits: null },
+            isCraftable: false,
+            isTargetOk: false,
+            isActionable: false,
+            priority: 5,
+          };
+        }
+        const gemCost = Number(g.price) || 0;
+        const cached = watchPriceCache[id] || {};
+        const askEval = evalPriceSide(gemCost, state.sackPrice, cached.askUnits, activeCurrency);
+        const bidEval = evalPriceSide(gemCost, state.sackPrice, cached.bidUnits, activeCurrency);
+        const owned = getOwnedStats(id);
+        const isCraftable = !g.unavailable;
+        const isAskOk = askEval.ratio !== null && askEval.ratio <= state.targetRatio + 1e-9;
+        const isBidOk = bidEval.ratio !== null && bidEval.ratio <= state.targetRatio + 1e-9;
+        const isTargetOk = isAskOk || isBidOk;
+        const isActionable = isCraftable || owned.marketable > 0 || owned.pending > 0;
+
+        if (isCraftable) craftableCount++;
+        if (isTargetOk) targetOkCount++;
+        marketableCount += owned.marketable;
+        pendingCount += owned.pending;
+
+        let priority = 4;
+        if (owned.pending > 0 || owned.marketable > 0) priority = 0;
+        else if (isCraftable && isTargetOk) priority = 1;
+        else if (isCraftable) priority = 2;
+        else if (owned.locked > 0) priority = 3;
+
+        return {
+          target,
+          origIdx,
+          id,
+          g,
+          gemCost,
+          cached,
+          askEval,
+          bidEval,
+          owned,
+          isCraftable,
+          isTargetOk,
+          isActionable,
+          priority,
+        };
+      });
+
+      if (ui.watchSummaryEl) {
+        const pendingPart = pendingCount > 0 ? t('watchSummaryPending', { pending: pendingCount }) : '';
+        ui.watchSummaryEl.textContent = t('watchSummaryStats', {
+          craftable: craftableCount,
+          ok: targetOkCount,
+          mkt: marketableCount,
+          pendingPart,
+        });
+      }
+
+      const q = watchQuery.trim().toLowerCase();
+      let items = enriched.filter((it) => {
+        if (watchFilter === 'actionable' && !it.isActionable) return false;
+        if (watchFilter === 'ok' && !it.isTargetOk) return false;
+        if (watchFilter === 'owned' && it.owned.total <= 0) return false;
+        if (watchFilter === 'craftable' && !it.isCraftable) return false;
+        if (q) {
+          const hay = it.g
+            ? `${it.id} ${it.g.name || ''} ${it.g.enName || ''}`.toLowerCase()
+            : it.id;
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (state.watchSort === 'actionable') {
+        items.sort((a, b) => {
+          if (a.priority !== b.priority) return a.priority - b.priority;
+          const ar = a.askEval.ratio ?? 999;
+          const br = b.askEval.ratio ?? 999;
+          if (ar !== br) return ar - br;
+          return a.origIdx - b.origIdx;
+        });
+      } else if (state.watchSort === 'ask_ratio') {
+        items.sort((a, b) => {
+          const diff = (a.askEval.ratio ?? 999) - (b.askEval.ratio ?? 999);
+          return diff !== 0 ? diff : a.origIdx - b.origIdx;
+        });
+      } else if (state.watchSort === 'bid_ratio') {
+        items.sort((a, b) => {
+          const diff = (a.bidEval.ratio ?? 999) - (b.bidEval.ratio ?? 999);
+          return diff !== 0 ? diff : a.origIdx - b.origIdx;
+        });
+      }
+
+      const isFiltered = watchFilter !== 'all' || Boolean(q);
+      if (ui.watchShowingEl) {
+        ui.watchShowingEl.textContent = isFiltered
+          ? t('watchShowingCount', { shown: items.length, total: state.targets.length })
+          : '';
+      }
+
+      ui.targetsEl.innerHTML = '';
+
+      if (!items.length) {
+        const emptyBox = document.createElement('div');
+        emptyBox.className = 'sbh-row';
+        emptyBox.style.cssText = 'margin-top:8px;justify-content:space-between;';
+        emptyBox.innerHTML = `
+          <span class="sbh-meta" style="margin:0;">${escapeHtml(t('watchFilterEmpty', { total: state.targets.length }))}</span>
+          <button class="sbh-btn small secondary" type="button" id="sbh-watch-reset-filter">${escapeHtml(t('watchFilterReset'))}</button>`;
+        emptyBox.querySelector('#sbh-watch-reset-filter').addEventListener('click', () => {
+          watchFilter = 'all';
+          watchQuery = '';
+          if (ui.watchSearchInput) ui.watchSearchInput.value = '';
+          if (ui.watchFiltersEl) {
+            ui.watchFiltersEl.querySelectorAll('button').forEach((b) => {
+              b.classList.toggle('active', b.dataset.wfilter === 'all');
+            });
+          }
+          renderTargets();
+        });
+        ui.targetsEl.appendChild(emptyBox);
+        return;
+      }
+
+      const isCompactMode = state.watchViewMode !== 'detailed';
+
+      items.forEach((item) => {
+        const { target, id, g, gemCost, cached, askEval, bidEval, owned } = item;
         const card = document.createElement('div');
-        card.className = 'sbh-item-card';
+        card.className = isCompactMode ? 'sbh-item-card compact' : 'sbh-item-card';
 
         if (!g) {
           card.innerHTML = `
             <div class="sbh-row" style="justify-content:space-between;">
               <span>${escapeHtml(t('notEligibleRow', { id }))}</span>
-              ${showCardManage ? `<button class="sbh-btn small danger" data-remove="${idx}">${escapeHtml(t('removeBtn'))}</button>` : ''}
+              ${showCardManage ? `<button class="sbh-btn small danger" data-remove="${id}">${escapeHtml(t('removeBtn'))}</button>` : ''}
             </div>`;
         } else {
-          const gemCost = Number(g.price) || 0;
           const displayName = getDisplayName(g);
           const { hashName, source } = resolveHashInfo(id, eligibleMap, state, discoveredHashes);
           const isBad = state.badHashes.includes(hashName);
-          const cached = watchPriceCache[id] || {};
-          const askEval = evalPriceSide(gemCost, state.sackPrice, cached.askUnits, activeCurrency);
-          const bidEval = evalPriceSide(gemCost, state.sackPrice, cached.bidUnits, activeCurrency);
-          const owned = getOwnedStats(id);
           const isBusy = busyAppIds.has(id);
 
           const askBadge = isBad
@@ -3019,50 +3843,102 @@
 
           const canSell = Boolean(owned.firstSellable) && !isBusy && !isScanning;
           const askBtnLabel = state.askUndercutUnits > 0 ? t('btnSellAskUndercut') : t('btnSellAsk');
+          const askBtnShort = state.askUndercutUnits > 0 ? t('btnSellAskUndercutShort') : t('btnSellAskShort');
+
+          const askStr = askEval.buyerUnits !== null ? escapeHtml(formatUnits(askEval.buyerUnits, activeCurrency)) : '—';
+          const askNetStr = escapeHtml(formatUnits(askEval.netUnits, activeCurrency));
+          const bidStr = bidEval.buyerUnits !== null ? escapeHtml(formatUnits(bidEval.buyerUnits, activeCurrency)) : '—';
+          const bidNetStr = escapeHtml(formatUnits(bidEval.netUnits, activeCurrency));
 
           const msgObj = actionMessages[id];
           const msgHtml = msgObj
             ? `<div class="sbh-action-msg ${msgObj.cls}">${escapeHtml(msgObj.key ? t(msgObj.key, msgObj.params) : msgObj.raw)}</div>`
             : '';
 
-          card.innerHTML = `
-            <div class="sbh-row" style="justify-content:space-between;">
-              <div>
-                <b>${escapeHtml(displayName)}</b>
-                <span class="sbh-meta">${escapeHtml(t('metaGemsCost', { id, gems: gemCost, cost: askEval.packCost.toFixed(2) }))}</span>
-                ${isUnmarketable(id) ? `<span class="sbh-badge amber">${escapeHtml(t('unmarkBadge'))}</span>` : ''}
+          const manageBtnsHtml = showCardManage ? `
+            <button class="sbh-btn small secondary" data-hash="${id}">${escapeHtml(t('btnEditHash'))}</button>
+            ${owned.pending > 0 ? `<button class="sbh-btn small secondary" data-reset-pending="${id}">${escapeHtml(t('btnResetPending'))}</button>` : ''}
+            <button class="sbh-btn small danger" data-remove="${id}">${escapeHtml(t('removeBtn'))}</button>
+          ` : '';
+
+          if (isCompactMode) {
+            const isExpanded = expandedWatchIds.has(id);
+            card.innerHTML = `
+              <div class="sbh-row" style="justify-content:space-between;">
+                <div class="sbh-row" style="gap:6px;">
+                  <b>${escapeHtml(displayName)}</b>
+                  <span class="sbh-meta">${escapeHtml(t('metaGemsCost', { id, gems: gemCost, cost: askEval.packCost.toFixed(2) }))}</span>
+                  ${isUnmarketable(id) ? `<span class="sbh-badge amber">${escapeHtml(t('unmarkBadge'))}</span>` : ''}
+                </div>
+                <div class="sbh-row" style="gap:6px;">${ownedBadges.join(' ')} ${cooldownBadge} ${askBadge} ${bidBadge}</div>
               </div>
-              <div class="sbh-row">${ownedBadges.join(' ')} ${cooldownBadge} ${askBadge} ${bidBadge}</div>
-            </div>
-            <div class="sbh-meta" style="margin-top:6px;">
-              ${t('priceLine', {
-                ask: askEval.buyerUnits !== null ? escapeHtml(formatUnits(askEval.buyerUnits, activeCurrency)) : '—',
-                askNet: escapeHtml(formatUnits(askEval.netUnits, activeCurrency)),
-                bid: bidEval.buyerUnits !== null ? escapeHtml(formatUnits(bidEval.buyerUnits, activeCurrency)) : '—',
-                bidNet: escapeHtml(formatUnits(bidEval.netUnits, activeCurrency)),
-                ov: overviewLine,
-              })}
-            </div>
-            <div class="sbh-meta">
-              ${t('hashLine', { src: escapeHtml(t(`src_${source}`)), hash: escapeHtml(hashName), nid: nidPart })}
-            </div>
-            <div class="sbh-row" style="margin-top:10px;">
-              <button class="sbh-btn small craft" data-craft="${id}" ${isBusy || isScanning ? 'disabled' : ''}>${escapeHtml(isBusy ? t('btnCrafting') : t('btnCraft'))}</button>
-              <button class="sbh-btn small sell" data-sell-ask="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(askBtnLabel)}</button>
-              <button class="sbh-btn small sell" data-sell-bid="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(t('btnSellBid'))}</button>
-              <button class="sbh-btn small secondary" data-sell-custom="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(t('btnSellCustom'))}</button>
-              <button class="sbh-btn small secondary" data-check="${id}" ${isBusy || isScanning ? 'disabled' : ''}>${escapeHtml(t('btnCheckOne'))}</button>
-              <button class="sbh-btn small secondary" data-vol="${id}">${escapeHtml(t('btnVol'))}</button>
-              <a class="sbh-btn small secondary" href="${marketListingUrl(hashName)}" target="_blank">${escapeHtml(t('btnMarket'))}</a>
-              ${showCardManage ? `
-                <button class="sbh-btn small secondary" data-hash="${idx}">${escapeHtml(t('btnEditHash'))}</button>
-                ${owned.pending > 0 ? `<button class="sbh-btn small secondary" data-reset-pending="${id}">${escapeHtml(t('btnResetPending'))}</button>` : ''}
-                <button class="sbh-btn small danger" data-remove="${idx}">${escapeHtml(t('removeBtn'))}</button>
+              <div class="sbh-row" style="justify-content:space-between;margin-top:6px;">
+                <div class="sbh-meta">
+                  ${t('compactPriceLine', { ask: askStr, askNet: askNetStr, bid: bidStr, bidNet: bidNetStr })}${overviewLine}
+                </div>
+                <div class="sbh-row" style="gap:6px;">
+                  <button class="sbh-btn small craft" data-craft="${id}" ${isBusy || isScanning ? 'disabled' : ''}>${escapeHtml(isBusy ? t('btnCrafting') : t('btnCraftShort'))}</button>
+                  <button class="sbh-btn small sell" data-sell-ask="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(askBtnShort)}</button>
+                  <button class="sbh-btn small sell" data-sell-bid="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(t('btnSellBidShort'))}</button>
+                  <button class="sbh-btn small secondary" data-sell-custom="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(t('btnSellCustomShort'))}</button>
+                  <button class="sbh-btn small secondary" data-expand="${id}">${escapeHtml(isExpanded ? t('btnDetailsLess') : t('btnDetailsMore'))}</button>
+                </div>
+              </div>
+              ${isExpanded ? `
+                <div class="sbh-compact-drawer">
+                  <div class="sbh-meta">
+                    ${t('hashLine', { src: escapeHtml(t(`src_${source}`)), hash: escapeHtml(hashName), nid: nidPart })}
+                  </div>
+                  <div class="sbh-row" style="margin-top:8px;">
+                    <button class="sbh-btn small secondary" data-check="${id}" ${isBusy || isScanning ? 'disabled' : ''}>${escapeHtml(t('btnCheckOne'))}</button>
+                    <button class="sbh-btn small secondary" data-vol="${id}">${escapeHtml(t('btnVol'))}</button>
+                    <a class="sbh-btn small secondary" href="${marketListingUrl(hashName)}" target="_blank">${escapeHtml(t('btnMarket'))}</a>
+                    ${manageBtnsHtml}
+                  </div>
+                </div>
               ` : ''}
-            </div>
-            ${msgHtml}`;
+              ${msgHtml}`;
+          } else {
+            card.innerHTML = `
+              <div class="sbh-row" style="justify-content:space-between;">
+                <div>
+                  <b>${escapeHtml(displayName)}</b>
+                  <span class="sbh-meta">${escapeHtml(t('metaGemsCost', { id, gems: gemCost, cost: askEval.packCost.toFixed(2) }))}</span>
+                  ${isUnmarketable(id) ? `<span class="sbh-badge amber">${escapeHtml(t('unmarkBadge'))}</span>` : ''}
+                </div>
+                <div class="sbh-row">${ownedBadges.join(' ')} ${cooldownBadge} ${askBadge} ${bidBadge}</div>
+              </div>
+              <div class="sbh-meta" style="margin-top:6px;">
+                ${t('priceLine', {
+                  ask: askStr,
+                  askNet: askNetStr,
+                  bid: bidStr,
+                  bidNet: bidNetStr,
+                  ov: overviewLine,
+                })}
+              </div>
+              <div class="sbh-meta">
+                ${t('hashLine', { src: escapeHtml(t(`src_${source}`)), hash: escapeHtml(hashName), nid: nidPart })}
+              </div>
+              <div class="sbh-row" style="margin-top:10px;">
+                <button class="sbh-btn small craft" data-craft="${id}" ${isBusy || isScanning ? 'disabled' : ''}>${escapeHtml(isBusy ? t('btnCrafting') : t('btnCraft'))}</button>
+                <button class="sbh-btn small sell" data-sell-ask="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(askBtnLabel)}</button>
+                <button class="sbh-btn small sell" data-sell-bid="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(t('btnSellBid'))}</button>
+                <button class="sbh-btn small secondary" data-sell-custom="${id}" ${canSell ? '' : 'disabled'}>${escapeHtml(t('btnSellCustom'))}</button>
+                <button class="sbh-btn small secondary" data-check="${id}" ${isBusy || isScanning ? 'disabled' : ''}>${escapeHtml(t('btnCheckOne'))}</button>
+                <button class="sbh-btn small secondary" data-vol="${id}">${escapeHtml(t('btnVol'))}</button>
+                <a class="sbh-btn small secondary" href="${marketListingUrl(hashName)}" target="_blank">${escapeHtml(t('btnMarket'))}</a>
+                ${manageBtnsHtml}
+              </div>
+              ${msgHtml}`;
+          }
         }
 
+        card.querySelector('[data-expand]')?.addEventListener('click', () => {
+          if (expandedWatchIds.has(id)) expandedWatchIds.delete(id);
+          else expandedWatchIds.add(id);
+          renderTargets();
+        });
         card.querySelector('[data-craft]')?.addEventListener('click', () => handleCraftPack(id));
         card.querySelector('[data-sell-ask]')?.addEventListener('click', () => handleSellPack(id, 'ask'));
         card.querySelector('[data-sell-bid]')?.addEventListener('click', () => handleSellPack(id, 'bid'));
@@ -3104,7 +3980,9 @@
         });
 
         card.querySelector('[data-remove]')?.addEventListener('click', () => {
-          state.targets.splice(idx, 1);
+          const rmIdx = state.targets.findIndex((x) => String(x.appid) === id);
+          if (rmIdx !== -1) state.targets.splice(rmIdx, 1);
+          expandedWatchIds.delete(id);
           saveState(state);
           renderWatchManagePanel();
           renderSearch();
@@ -3561,15 +4439,46 @@
             </details>
           </div>
 
-          <div class="sbh-card">
+          <div class="sbh-card" id="sbh-watch-card">
             <div class="sbh-row" style="justify-content:space-between;align-items:center;">
               <div class="sbh-row">
-                <b>${t('watchTitle', { count: state.targets.length })}</b>
+                <button class="sbh-watch-toggle" id="sbh-watch-toggle" type="button" aria-expanded="${!state.watchCollapsed}">
+                  <span class="sbh-caret" id="sbh-watch-caret">${state.watchCollapsed ? '▸' : '▾'}</span>
+                  <b>${t('watchTitle', { count: state.targets.length })}</b>
+                </button>
                 <button class="sbh-btn craft big" id="sbh-batch-craft">${escapeHtml(t('btnBatchCraft'))}</button>
+                <span class="sbh-meta" id="sbh-watch-summary" style="margin:0;"></span>
               </div>
-              <span class="sbh-meta">${escapeHtml(t('watchHint'))}</span>
+              <div class="sbh-row">
+                <button class="sbh-view-toggle" id="sbh-watch-view-toggle" type="button"></button>
+                <button class="sbh-btn small secondary" id="sbh-watch-collapse-btn" type="button"></button>
+              </div>
             </div>
-            <div id="sbh-targets"></div>
+            <div id="sbh-watch-body" style="${state.watchCollapsed ? 'display:none;' : ''}">
+              <div class="sbh-row" style="justify-content:space-between;margin-top:6px;">
+                <span class="sbh-meta" style="margin:0;">${escapeHtml(t('watchHint'))}</span>
+                <span class="sbh-meta" id="sbh-watch-showing" style="margin:0;"></span>
+              </div>
+              <div class="sbh-watch-toolbar" id="sbh-watch-toolbar">
+                <div class="sbh-row" id="sbh-watch-filters">
+                  <button class="sbh-btn small secondary ${watchFilter === 'all' ? 'active' : ''}" data-wfilter="all">${escapeHtml(t('watchFilterAll'))}</button>
+                  <button class="sbh-btn small secondary ${watchFilter === 'actionable' ? 'active' : ''}" data-wfilter="actionable">${escapeHtml(t('watchFilterActionable'))}</button>
+                  <button class="sbh-btn small secondary ${watchFilter === 'ok' ? 'active' : ''}" data-wfilter="ok">${escapeHtml(t('watchFilterOk'))}</button>
+                  <button class="sbh-btn small secondary ${watchFilter === 'owned' ? 'active' : ''}" data-wfilter="owned">${escapeHtml(t('watchFilterOwned'))}</button>
+                  <button class="sbh-btn small secondary ${watchFilter === 'craftable' ? 'active' : ''}" data-wfilter="craftable">${escapeHtml(t('watchFilterCraftable'))}</button>
+                </div>
+                <div class="sbh-row">
+                  <input class="sbh-input sbh-watch-search" id="sbh-watch-search" type="text" placeholder="${escapeHtml(t('watchSearchPlaceholder'))}" value="${escapeHtml(watchQuery)}" />
+                  <select class="sbh-select sbh-watch-sort" id="sbh-watch-sort">
+                    <option value="default" ${state.watchSort === 'default' ? 'selected' : ''}>${escapeHtml(t('watchSortDefault'))}</option>
+                    <option value="actionable" ${state.watchSort === 'actionable' ? 'selected' : ''}>${escapeHtml(t('watchSortActionable'))}</option>
+                    <option value="ask_ratio" ${state.watchSort === 'ask_ratio' ? 'selected' : ''}>${escapeHtml(t('watchSortAsk'))}</option>
+                    <option value="bid_ratio" ${state.watchSort === 'bid_ratio' ? 'selected' : ''}>${escapeHtml(t('watchSortBid'))}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="sbh-targets-wrap" id="sbh-targets"></div>
+            </div>
           </div>
 
           <div class="sbh-card" id="sbh-owned-card">
@@ -3678,6 +4587,17 @@
         showCardManageChk: root.querySelector('#sbh-show-card-manage'),
         searchInput: root.querySelector('#sbh-search'),
         searchResultsEl: root.querySelector('#sbh-search-results'),
+        watchToggleBtn: root.querySelector('#sbh-watch-toggle'),
+        watchCaretEl: root.querySelector('#sbh-watch-caret'),
+        watchSummaryEl: root.querySelector('#sbh-watch-summary'),
+        watchViewToggleBtn: root.querySelector('#sbh-watch-view-toggle'),
+        watchCollapseBtn: root.querySelector('#sbh-watch-collapse-btn'),
+        watchBodyEl: root.querySelector('#sbh-watch-body'),
+        watchShowingEl: root.querySelector('#sbh-watch-showing'),
+        watchToolbarEl: root.querySelector('#sbh-watch-toolbar'),
+        watchFiltersEl: root.querySelector('#sbh-watch-filters'),
+        watchSearchInput: root.querySelector('#sbh-watch-search'),
+        watchSortSelect: root.querySelector('#sbh-watch-sort'),
         targetsEl: root.querySelector('#sbh-targets'),
         targetCountEl: root.querySelector('#sbh-target-count'),
         ownedCard: root.querySelector('#sbh-owned-card'),
@@ -3761,6 +4681,40 @@
 
       ui.btnBatchCraft.addEventListener('click', handleBatchCraftWatchlist);
       ui.btnBatchSell.addEventListener('click', handleBatchSellWatchlist);
+
+      const toggleWatchCollapse = () => {
+        state.watchCollapsed = !state.watchCollapsed;
+        saveState(state);
+        updateWatchHeaderUi();
+      };
+      ui.watchToggleBtn.addEventListener('click', toggleWatchCollapse);
+      ui.watchCollapseBtn.addEventListener('click', toggleWatchCollapse);
+
+      ui.watchViewToggleBtn.addEventListener('click', () => {
+        state.watchViewMode = state.watchViewMode === 'detailed' ? 'compact' : 'detailed';
+        saveState(state);
+        renderTargets();
+      });
+
+      ui.watchFiltersEl.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.watchFiltersEl.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          watchFilter = btn.dataset.wfilter || 'all';
+          renderTargets();
+        });
+      });
+
+      ui.watchSearchInput.addEventListener('input', () => {
+        watchQuery = ui.watchSearchInput.value;
+        renderTargets();
+      });
+
+      ui.watchSortSelect.addEventListener('change', () => {
+        state.watchSort = ui.watchSortSelect.value || 'default';
+        saveState(state);
+        renderTargets();
+      });
 
       ui.scopeWatchBtn.addEventListener('click', () => {
         scanScope = 'watchlist';
