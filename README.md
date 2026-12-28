@@ -15,6 +15,7 @@ An end-to-end Tampermonkey userscript for Steam Booster Pack crafting and Steam 
 - **Single & One-Click Batch Crafting**: Craft individual packs or batch-craft cooldown-free Watchlist targets that meet your target ratio and gem budget, with live price verification and confirmation alerts.
 - **Single & One-Click Batch Listing**: List inventory packs at Lowest Ask (with optional undercut), Quick Sell to Highest Bid, or Custom Price. One-Click Batch Listing strictly lists qualifying Watchlist items only and alerts you if All-Eligible scan mode is active.
 - **Grouped & Collapsible Inventory View**: Reads Steam inventory (`753/6`), merges duplicate packs by game with counts (marketable / pending confirmation / locked), and tracks listings awaiting Steam Mobile App confirmation.
+- **Top Page Navigation & Local Historical Income Dashboard**: Switch between **Main** (`#pack-helper`) and **Statistics** (`#pack-helper/stats`) from the top bar without interrupting active scans or confirmation polling. Automatically records confirmed listings locally (with gem cost snapshotted at listing time), and provides period filtering (`Today` / `7D` / `30D` / `This Month` / `All Time` / `Custom`), KPI summary cards (Expected Net, Gem Cost, Weighted Ratio & Profit), an inline SVG trend chart, per-game breakdown, inline price editing / manual entries, and JSON export/import backup.
 - **Bilingual UI & Dictionary Import**: Instant English/Chinese toggle, automatic Steam wallet currency detection, and optional import of `market_hash_names.js` and `unmarketables.js` for higher lookup accuracy.
 
 ### Quick Start
@@ -39,6 +40,7 @@ An end-to-end Tampermonkey userscript for Steam Booster Pack crafting and Steam 
 - **单个制作与一键制作**：支持单个游戏制作或在「自选目标」顶部一键批量制作无冷却、达标且宝石充足的目标；制作前均实时核查价格并弹出确认提示。
 - **多模式上架与一键上架**：支持挂最低在售（可设压价幅度）、秒卖求购或自定义售价。「一键上架」严格仅限自选目标中达标的库存补充包，若当前处于全库扫描模式会先弹窗提醒防止误操作。
 - **库存补充包分组与折叠**：直接读取 Steam `753/6` 库存，按游戏自动合并同名补充包并显示数量（可上架 / 待确认 / 锁定），默认折叠且自动锁定等待手机确认的物品防重复提交。
+- **顶部页面导航与本地历史收益面板**：顶部一键切换「主页」（`#pack-helper`）与「收益统计」（`#pack-helper/stats`），切换时不会中断扫描或手机确认轮询。自动在本地记录已确认上架的补充包（按当时宝石单价快照成本），支持时间段筛选（今天 / 近 7 天 / 近 30 天 / 本月 / 全部 / 自定义）、核心 KPI 汇总（预计实收、宝石成本、加权挂刀比例与净收益）、SVG 收益趋势图、按游戏汇总、手动记账 / 修改售价以及 JSON 导入导出备份。
 - **中英文切换与字典导入**：顶部一键切换中文 / English，自动识别 Steam 钱包币种，支持导入 `market_hash_names.js` 与 `unmarketables.js` 提升市场名称匹配率。
 
 ### 快速使用

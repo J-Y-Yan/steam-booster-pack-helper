@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Steam Booster Pack Helper (Stage 2)
 // @namespace    local.steam.booster.helper
-// @version      0.8.7
-// @description  Watchlist compact/detailed view, filters/sort, collapsible scrollable list, batch craft & list, auto-refresh on mobile confirm, ratio in sell replies, grouped collapsible inventory, separated All-Eligible scan list, 460x215 Grid view, and CN/EN toggle
+// @version      0.9.0
+// @description  Watchlist compact/detailed view, filters/sort, batch craft & list, auto-refresh on mobile confirm, grouped inventory, separated All-Eligible scan list, 460x215 Grid view, top page navigation, local JSON Historical Income dashboard, and CN/EN toggle
 // @match        https://steamcommunity.com/tradingcards/faq*
 // @run-at       document-end
 // @grant        none
@@ -12,6 +12,8 @@
   'use strict';
 
   const STORAGE_KEY = 'steam_booster_helper_v1';
+  const LEDGER_STORAGE_KEY = 'steam_booster_helper_ledger_v1';
+  const LEDGER_SCHEMA_VERSION = 1;
   const BATCH_MAX_ITEMS = 60;
   const BATCH_MAX_URL_LEN = 6000;
   const BATCH_DELAY_MS = 2500;
@@ -64,7 +66,9 @@
       pageTitle: 'Steam 补充包助手',
       jumpBtn: '打开补充包助手',
       appTitle: '补充包助手',
-      stageBadge: '第二阶段 · v0.8.7',
+      stageBadge: '第二阶段 · v0.9.0',
+      navMain: '主页',
+      navStats: '收益统计',
       loading: '正在读取 Steam 会话与可制作游戏列表...',
       loadFailTitle: 'Steam 数据加载失败',
       retry: '重试',
@@ -364,12 +368,103 @@
       errEmptyParse: '未能从 Steam 批量页面解析到物品数据',
       errUnknownResult: 'Steam 未返回成功状态（代码：{code}）',
       errInvParse: '库存数据解析失败',
+      // Statistics / Historical Income Dashboard
+      statsTitle: '历史收益统计',
+      statsBasisBadge: '基于已确认上架 · 预计实收',
+      statsHint: '仅记录通过本助手已确认上架（或秒卖）的补充包，成本按当时宝石单价快照保存；可随时手动编辑售价或导出 JSON 备份。',
+      statsAddBtn: '+ 手动记账',
+      statsExportBtn: '导出 JSON',
+      statsImportBtn: '导入 JSON',
+      statsPeriodToday: '今天',
+      statsPeriod7d: '近 7 天',
+      statsPeriod30d: '近 30 天',
+      statsPeriodMonth: '本月',
+      statsPeriodAll: '全部',
+      statsPeriodCustom: '自定义',
+      statsDateFrom: '开始日期',
+      statsDateTo: '结束日期',
+      statsCurrencyLabel: '币种：',
+      statsKpiNet: '预计税后实收',
+      statsKpiNetSub: '买家总付 {buyer} · 手续费 {fee}',
+      statsKpiCost: '宝石总成本',
+      statsKpiCostSub: '共消耗 {gems} 宝石',
+      statsKpiRatio: '加权挂刀比例 / 净收益',
+      statsKpiProfitSub: '净收益 {profit}（{pct}）',
+      statsKpiProfitNoCost: '暂无含成本记录',
+      statsKpiCount: '已确认上架数',
+      statsKpiCountSub: '均价 {avg} · {modes}',
+      statsChartTitle: '收益趋势',
+      statsChartLegendNet: '预计实收',
+      statsChartLegendCost: '宝石成本',
+      statsChartEmpty: '所选时间段内暂无已确认记录。',
+      statsChartHoverHint: '悬停或点击柱状图查看单日/单期明细',
+      statsChartBucketDetail: '{label}：共 {count} 个 · 实收 {net} · 成本 {cost} · 净收益 {profit} · 比例 {ratio}',
+      statsGamesTitle: '按游戏汇总（{count} 款）',
+      statsGamesSortProfit: '净收益 ↓',
+      statsGamesSortNet: '实收 ↓',
+      statsGamesSortCount: '数量 ↓',
+      statsGamesSortRatio: '比例 ↑',
+      statsThGame: '游戏',
+      statsThCount: '数量',
+      statsThGemsCost: '宝石 / 成本',
+      statsThNet: '税后实收',
+      statsThRatio: '加权比例',
+      statsThProfit: '净收益',
+      statsLedgerTitle: '历史明细记录（{shown} / {total}）',
+      statsStatusConfirmed: '已确认',
+      statsStatusVoid: '已作废',
+      statsStatusAll: '全部状态',
+      statsSearchPlaceholder: '搜索游戏名、编号或备注...',
+      statsLedgerEmpty: '当前筛选条件下没有历史记录。',
+      statsThDate: '时间',
+      statsThMode: '方式',
+      statsThPrice: '买家付 → 实收',
+      statsThStatus: '状态',
+      statsThActions: '操作',
+      statsMode_ask: '挂在售',
+      statsMode_bid: '秒卖',
+      statsMode_custom: '自定义',
+      statsMode_manual: '手动',
+      statsEditBtn: '编辑',
+      statsDeleteBtn: '删除',
+      statsModalAddTitle: '手动添加收益记录',
+      statsModalEditTitle: '编辑记录：{name}',
+      statsFieldGamePick: '快速选择可制作游戏（自动填充宝石成本）',
+      statsFieldGamePickNone: '— 手动填写下方游戏信息 —',
+      statsFieldAppId: '游戏编号（AppID）',
+      statsFieldGameName: '游戏名称',
+      statsFieldDate: '记录时间',
+      statsFieldGems: '宝石消耗（可选）',
+      statsFieldCost: '成本金额（{symbol}，留空自动按宝石算）',
+      statsFieldBuyer: '买家支付售价（{symbol}）',
+      statsFieldRatio: '挂刀比例（成本 / 实收）',
+      statsFieldStatus: '记录状态',
+      statsFieldNote: '备注（可选）',
+      statsFieldNotePlaceholder: '例如：在 Steam 手机端调价',
+      statsPriceHistoryLabel: '价格变动记录',
+      statsSaveBtn: '保存记录',
+      statsDeleteConfirmTitle: '确认删除该记录？',
+      statsDeleteConfirmWarn: '即将永久删除「{name}」（实收 {net}），此操作不可撤销。',
+      statsDeleteConfirmBtn: '确认删除',
+      statsImportOk: 'JSON 导入完成：新增 {added} 条，跳过重复 {skipped} 条。',
+      statsImportErr: 'JSON 导入失败：{err}',
+      statsImportInvalid: '文件格式无效：未找到有效的记录数组。',
+      statsExportOk: '已导出 {count} 条记录为 JSON 文件。',
+      statsRecordAdded: '已添加手动记录。',
+      statsRecordUpdated: '已更新记录。',
+      statsRecordDeleted: '已删除记录。',
+      statsMissingGameOrPrice: '请填写有效的游戏名称（或编号）和售价。',
+      statsReason_initial: '初始上架',
+      statsReason_edit: '手动调价',
+      statsReason_reprice: '一键改价',
     },
     en: {
       pageTitle: 'Steam Booster Pack Helper',
       jumpBtn: 'Open Booster Pack Helper',
       appTitle: 'Booster Pack Helper',
-      stageBadge: 'Stage 2 · v0.8.7',
+      stageBadge: 'Stage 2 · v0.9.0',
+      navMain: 'Main',
+      navStats: 'Statistics',
       loading: 'Loading Steam session and eligible games...',
       loadFailTitle: 'Failed to Load Steam Data',
       retry: 'Retry',
@@ -669,6 +764,95 @@
       errEmptyParse: 'No items parsed from Steam multibuy/multisell response',
       errUnknownResult: 'Steam did not return success (code: {code})',
       errInvParse: 'Failed to parse inventory response',
+      // Statistics / Historical Income Dashboard
+      statsTitle: 'Historical Income',
+      statsBasisBadge: 'Confirmed Listings · Expected Income',
+      statsHint: 'Tracks booster packs confirmed via this helper with gem cost snapshotted at listing time. Edit prices anytime or export/import JSON backups.',
+      statsAddBtn: '+ Add Record',
+      statsExportBtn: 'Export JSON',
+      statsImportBtn: 'Import JSON',
+      statsPeriodToday: 'Today',
+      statsPeriod7d: '7D',
+      statsPeriod30d: '30D',
+      statsPeriodMonth: 'This Month',
+      statsPeriodAll: 'All Time',
+      statsPeriodCustom: 'Custom',
+      statsDateFrom: 'From',
+      statsDateTo: 'To',
+      statsCurrencyLabel: 'Currency:',
+      statsKpiNet: 'Expected Net Revenue',
+      statsKpiNetSub: 'Buyer Paid {buyer} · Fees {fee}',
+      statsKpiCost: 'Total Gem Cost',
+      statsKpiCostSub: '{gems} gems total',
+      statsKpiRatio: 'Weighted Ratio & Profit',
+      statsKpiProfitSub: 'Profit {profit} ({pct})',
+      statsKpiProfitNoCost: 'No cost data recorded',
+      statsKpiCount: 'Confirmed Packs',
+      statsKpiCountSub: 'Avg {avg} · {modes}',
+      statsChartTitle: 'Income Trend',
+      statsChartLegendNet: 'Expected Net',
+      statsChartLegendCost: 'Gem Cost',
+      statsChartEmpty: 'No confirmed records in the selected period.',
+      statsChartHoverHint: 'Hover or click a bar to inspect period details',
+      statsChartBucketDetail: '{label}: {count} pack(s) · Net {net} · Cost {cost} · Profit {profit} · Ratio {ratio}',
+      statsGamesTitle: 'Breakdown by Game ({count})',
+      statsGamesSortProfit: 'Profit ↓',
+      statsGamesSortNet: 'Net ↓',
+      statsGamesSortCount: 'Count ↓',
+      statsGamesSortRatio: 'Ratio ↑',
+      statsThGame: 'Game',
+      statsThCount: 'Count',
+      statsThGemsCost: 'Gems / Cost',
+      statsThNet: 'Expected Net',
+      statsThRatio: 'Weighted Ratio',
+      statsThProfit: 'Profit',
+      statsLedgerTitle: 'Ledger Records ({shown} / {total})',
+      statsStatusConfirmed: 'Confirmed',
+      statsStatusVoid: 'Void',
+      statsStatusAll: 'All Statuses',
+      statsSearchPlaceholder: 'Search game name, AppID, or note...',
+      statsLedgerEmpty: 'No records match the current filters.',
+      statsThDate: 'Date',
+      statsThMode: 'Mode',
+      statsThPrice: 'Buyer → Net',
+      statsThStatus: 'Status',
+      statsThActions: 'Actions',
+      statsMode_ask: 'Ask',
+      statsMode_bid: 'Bid',
+      statsMode_custom: 'Custom',
+      statsMode_manual: 'Manual',
+      statsEditBtn: 'Edit',
+      statsDeleteBtn: 'Delete',
+      statsModalAddTitle: 'Add Manual Income Record',
+      statsModalEditTitle: 'Edit Record: {name}',
+      statsFieldGamePick: 'Quick Pick Eligible Game (auto-fills gem cost)',
+      statsFieldGamePickNone: '— Enter game details manually below —',
+      statsFieldAppId: 'App ID',
+      statsFieldGameName: 'Game Name',
+      statsFieldDate: 'Date & Time',
+      statsFieldGems: 'Gem Cost (optional)',
+      statsFieldCost: 'Cost Amount ({symbol}, blank = calc from gems)',
+      statsFieldBuyer: 'Buyer Pays ({symbol})',
+      statsFieldRatio: '挂刀比例 (Cost / Net)',
+      statsFieldStatus: 'Status',
+      statsFieldNote: 'Note (optional)',
+      statsFieldNotePlaceholder: 'e.g. Adjusted price in Steam App',
+      statsPriceHistoryLabel: 'Price History',
+      statsSaveBtn: 'Save Record',
+      statsDeleteConfirmTitle: 'Delete this record?',
+      statsDeleteConfirmWarn: 'Permanently delete "{name}" (Net {net})? This cannot be undone.',
+      statsDeleteConfirmBtn: 'Delete',
+      statsImportOk: 'JSON import complete: added {added}, skipped {skipped} duplicate(s).',
+      statsImportErr: 'JSON import failed: {err}',
+      statsImportInvalid: 'Invalid JSON format: expected a records array.',
+      statsExportOk: 'Exported {count} record(s) to JSON.',
+      statsRecordAdded: 'Manual record added.',
+      statsRecordUpdated: 'Record updated.',
+      statsRecordDeleted: 'Record deleted.',
+      statsMissingGameOrPrice: 'Please provide a valid game name (or AppID) and price.',
+      statsReason_initial: 'Initial listing',
+      statsReason_edit: 'Manual edit',
+      statsReason_reprice: 'Auto-reprice',
     },
   };
 
@@ -698,7 +882,7 @@
     };
   }
 
-  if (window.location.hash !== '#pack-helper') {
+  if (!window.location.hash.startsWith('#pack-helper')) {
     const jt = makeTranslator(detectInitialLang());
     const jump = document.createElement('a');
     jump.href = 'https://steamcommunity.com/tradingcards/faq/#pack-helper';
@@ -760,6 +944,7 @@
       unmarketables: [],
       badHashes: [],
       pendingConfirmAssetIds: [],
+      pendingConfirmDrafts: {},
       funnelEnabled: true,
       viewMode: 'table',
       gridMetric: 'ask',
@@ -781,6 +966,10 @@
         pendingConfirmAssetIds: Array.isArray(saved.pendingConfirmAssetIds)
           ? saved.pendingConfirmAssetIds.map(String)
           : [],
+        pendingConfirmDrafts:
+          saved.pendingConfirmDrafts && typeof saved.pendingConfirmDrafts === 'object' && !Array.isArray(saved.pendingConfirmDrafts)
+            ? saved.pendingConfirmDrafts
+            : {},
         funnelEnabled: typeof saved.funnelEnabled === 'boolean' ? saved.funnelEnabled : true,
         viewMode: saved.viewMode === 'grid' ? 'grid' : 'table',
         gridMetric: saved.gridMetric === 'bid' ? 'bid' : 'ask',
@@ -803,6 +992,471 @@
       alert(e.message || String(e));
       return false;
     }
+  }
+
+  // ---------- Ledger Persistence & Analytics Engine (Extensible JSON Store) ----------
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function toLocalDateStr(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function toLocalDateTimeInputValue(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function formatRecordDate(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function resolvePeriodRange(period, customFrom, customTo, nowMs = Date.now()) {
+    const now = new Date(nowMs);
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+
+    if (period === 'today') return { startMs: startOfToday, endMs: endOfToday };
+    if (period === '7d') return { startMs: startOfToday - 6 * 86400000, endMs: endOfToday };
+    if (period === '30d') return { startMs: startOfToday - 29 * 86400000, endMs: endOfToday };
+    if (period === 'month') {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).getTime();
+      return { startMs: startOfMonth, endMs: endOfToday };
+    }
+    if (period === 'custom') {
+      let startMs = null;
+      let endMs = null;
+      if (customFrom && /^\d{4}-\d{2}-\d{2}$/.test(customFrom)) {
+        const [y, m, d] = customFrom.split('-').map(Number);
+        startMs = new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+      }
+      if (customTo && /^\d{4}-\d{2}-\d{2}$/.test(customTo)) {
+        const [y, m, d] = customTo.split('-').map(Number);
+        endMs = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+      }
+      return { startMs, endMs };
+    }
+    return { startMs: null, endMs: null };
+  }
+
+  function createRecordId() {
+    return `rec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function normalizeLedgerRecord(raw, fallbackCurrency = 23) {
+    if (!raw || typeof raw !== 'object') return null;
+    const netUnits = Math.max(0, Math.round(Number(raw.netUnits) || 0));
+    const buyerUnits = Math.max(0, Math.round(Number(raw.buyerUnits) || (netUnits > 0 ? buyerPaysForSellerReceives(netUnits) : 0)));
+    if (netUnits <= 0 && buyerUnits <= 0) return null;
+
+    const currencyId = CURRENCIES[Number(raw.currencyId)] ? Number(raw.currencyId) : Number(fallbackCurrency || 23);
+    const gemCost = Math.max(0, Math.round(Number(raw.gemCost) || 0));
+    const sackPrice = Math.max(0, Number(raw.sackPrice) || 0);
+    const cfg = getCurrencyCfg(currencyId);
+    const divisor = Math.pow(10, cfg.decimals);
+    const rawCostUnits = raw.costUnits !== undefined && raw.costUnits !== null && raw.costUnits !== ''
+      ? Math.max(0, Math.round(Number(raw.costUnits) || 0))
+      : (gemCost > 0 && sackPrice > 0 ? Math.round(((gemCost / 1000) * sackPrice) * divisor) : 0);
+
+    const recordedAt = Number(raw.recordedAt) > 0 ? Math.round(Number(raw.recordedAt)) : Date.now();
+    const validModes = ['ask', 'bid', 'custom', 'manual'];
+    const mode = validModes.includes(raw.mode) ? raw.mode : 'ask';
+    const validStatuses = ['confirmed', 'void', 'listed', 'sold'];
+    const status = validStatuses.includes(raw.status) ? raw.status : 'confirmed';
+
+    const priceHistory = Array.isArray(raw.priceHistory) && raw.priceHistory.length
+      ? raw.priceHistory
+        .filter((h) => h && typeof h === 'object')
+        .map((h) => ({
+          buyerUnits: Math.max(0, Math.round(Number(h.buyerUnits) || 0)),
+          netUnits: Math.max(0, Math.round(Number(h.netUnits) || 0)),
+          at: Number(h.at) > 0 ? Math.round(Number(h.at)) : recordedAt,
+          reason: String(h.reason || 'edit'),
+        }))
+      : [{ buyerUnits, netUnits, at: recordedAt, reason: 'initial' }];
+
+    return {
+      id: String(raw.id || createRecordId()),
+      appid: String(raw.appid || ''),
+      name: String(raw.name || raw.enName || (raw.appid ? `#${raw.appid}` : 'Unknown')),
+      enName: String(raw.enName || raw.name || (raw.appid ? `#${raw.appid}` : 'Unknown')),
+      marketHashName: String(raw.marketHashName || ''),
+      assetid: String(raw.assetid || ''),
+      listingId: raw.listingId ? String(raw.listingId) : null,
+      currencyId,
+      gemCost,
+      sackPrice,
+      costUnits: rawCostUnits,
+      buyerUnits,
+      netUnits,
+      mode,
+      status,
+      recordedAt,
+      note: String(raw.note || ''),
+      priceHistory,
+    };
+  }
+
+  function createLedgerStore(steamId, fallbackCurrency = 23) {
+    const accountKey = String(steamId || 'default');
+    const listeners = new Set();
+
+    function readRoot() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(LEDGER_STORAGE_KEY) || '{}');
+        if (parsed && typeof parsed === 'object' && parsed.accounts && typeof parsed.accounts === 'object') {
+          return parsed;
+        }
+      } catch {
+        // Fall through to clean root
+      }
+      return { schemaVersion: LEDGER_SCHEMA_VERSION, accounts: {} };
+    }
+
+    function writeRoot(rootObj) {
+      try {
+        localStorage.setItem(LEDGER_STORAGE_KEY, JSON.stringify(rootObj));
+        return true;
+      } catch (e) {
+        alert(e.message || String(e));
+        return false;
+      }
+    }
+
+    function loadRecords() {
+      const rootObj = readRoot();
+      const rawList = rootObj.accounts?.[accountKey]?.records;
+      if (!Array.isArray(rawList)) return [];
+      const out = [];
+      for (const item of rawList) {
+        const norm = normalizeLedgerRecord(item, fallbackCurrency);
+        if (norm) out.push(norm);
+      }
+      out.sort((a, b) => b.recordedAt - a.recordedAt);
+      return out;
+    }
+
+    let records = loadRecords();
+
+    function persist() {
+      const rootObj = readRoot();
+      rootObj.schemaVersion = LEDGER_SCHEMA_VERSION;
+      if (!rootObj.accounts || typeof rootObj.accounts !== 'object') rootObj.accounts = {};
+      rootObj.accounts[accountKey] = {
+        updatedAt: Date.now(),
+        records,
+      };
+      const ok = writeRoot(rootObj);
+      if (ok) {
+        listeners.forEach((fn) => {
+          try { fn(records); } catch (err) { console.warn('[BoosterHelper] Ledger listener error:', err); }
+        });
+      }
+      return ok;
+    }
+
+    function subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }
+
+    function getAll() {
+      return records;
+    }
+
+    function getById(id) {
+      return records.find((r) => r.id === String(id)) || null;
+    }
+
+    function addRecord(input, { dedupeByAssetId = true } = {}) {
+      const norm = normalizeLedgerRecord(input, fallbackCurrency);
+      if (!norm) return null;
+      if (dedupeByAssetId && norm.assetid) {
+        const existing = records.find((r) => r.assetid && r.assetid === norm.assetid && r.status !== 'void');
+        if (existing) return existing;
+      }
+      records.unshift(norm);
+      records.sort((a, b) => b.recordedAt - a.recordedAt);
+      persist();
+      return norm;
+    }
+
+    function updateRecord(id, patch, reason = 'edit') {
+      const idx = records.findIndex((r) => r.id === String(id));
+      if (idx === -1) return null;
+      const prev = records[idx];
+      const nextRaw = { ...prev, ...patch, id: prev.id };
+      const next = normalizeLedgerRecord(nextRaw, prev.currencyId);
+      if (!next) return null;
+      next.priceHistory = Array.isArray(prev.priceHistory) ? [...prev.priceHistory] : [];
+      if (next.buyerUnits !== prev.buyerUnits || next.netUnits !== prev.netUnits) {
+        next.priceHistory.push({
+          buyerUnits: next.buyerUnits,
+          netUnits: next.netUnits,
+          at: Date.now(),
+          reason,
+        });
+      }
+      records[idx] = next;
+      records.sort((a, b) => b.recordedAt - a.recordedAt);
+      persist();
+      return next;
+    }
+
+    function deleteRecord(id) {
+      const before = records.length;
+      records = records.filter((r) => r.id !== String(id));
+      if (records.length === before) return false;
+      persist();
+      return true;
+    }
+
+    function exportPayload() {
+      return {
+        app: 'steam-booster-pack-helper',
+        schemaVersion: LEDGER_SCHEMA_VERSION,
+        exportedAt: new Date().toISOString(),
+        steamId: accountKey,
+        recordCount: records.length,
+        records,
+      };
+    }
+
+    function importPayload(rawText) {
+      const parsed = JSON.parse(rawText);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed?.records)
+          ? parsed.records
+          : (parsed?.accounts && typeof parsed.accounts === 'object'
+            ? Object.values(parsed.accounts).flatMap((acc) => (Array.isArray(acc?.records) ? acc.records : []))
+            : null));
+      if (!Array.isArray(list)) {
+        return { ok: false, errKey: 'statsImportInvalid' };
+      }
+
+      const existingIds = new Set(records.map((r) => r.id));
+      const existingAssets = new Set(records.filter((r) => r.assetid && r.status !== 'void').map((r) => r.assetid));
+      let added = 0;
+      let skipped = 0;
+
+      for (const item of list) {
+        const norm = normalizeLedgerRecord(item, fallbackCurrency);
+        if (!norm) {
+          skipped++;
+          continue;
+        }
+        if (existingIds.has(norm.id) || (norm.assetid && norm.status !== 'void' && existingAssets.has(norm.assetid))) {
+          skipped++;
+          continue;
+        }
+        records.push(norm);
+        existingIds.add(norm.id);
+        if (norm.assetid && norm.status !== 'void') existingAssets.add(norm.assetid);
+        added++;
+      }
+
+      if (added > 0) {
+        records.sort((a, b) => b.recordedAt - a.recordedAt);
+        persist();
+      }
+      return { ok: true, added, skipped };
+    }
+
+    function query({ period = '30d', customFrom = '', customTo = '', status = 'confirmed', currencyId = null, search = '' } = {}) {
+      const { startMs, endMs } = resolvePeriodRange(period, customFrom, customTo);
+      const q = String(search || '').trim().toLowerCase();
+      return records.filter((r) => {
+        if (status === 'confirmed' && r.status === 'void') return false;
+        if (status === 'void' && r.status !== 'void') return false;
+        if (currencyId !== null && currencyId !== undefined && Number(r.currencyId) !== Number(currencyId)) return false;
+        if (startMs !== null && r.recordedAt < startMs) return false;
+        if (endMs !== null && r.recordedAt > endMs) return false;
+        if (q) {
+          const hay = `${r.appid} ${r.name} ${r.enName} ${r.note} ${r.marketHashName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function computeKpis(list) {
+      let count = 0;
+      let totalBuyerUnits = 0;
+      let totalNetUnits = 0;
+      let totalCostUnits = 0;
+      let totalGems = 0;
+      let costedNetUnits = 0;
+      let costedCostUnits = 0;
+      const modeCounts = { ask: 0, bid: 0, custom: 0, manual: 0 };
+
+      for (const r of list) {
+        if (r.status === 'void') continue;
+        count++;
+        totalBuyerUnits += r.buyerUnits;
+        totalNetUnits += r.netUnits;
+        totalCostUnits += r.costUnits;
+        totalGems += r.gemCost;
+        if (r.costUnits > 0) {
+          costedCostUnits += r.costUnits;
+          costedNetUnits += r.netUnits;
+        }
+        modeCounts[r.mode] = (modeCounts[r.mode] || 0) + 1;
+      }
+
+      const totalFeeUnits = Math.max(0, totalBuyerUnits - totalNetUnits);
+      const weightedRatio = costedNetUnits > 0 && costedCostUnits > 0 ? costedCostUnits / costedNetUnits : null;
+      const profitUnits = costedCostUnits > 0 ? costedNetUnits - costedCostUnits : null;
+      const profitPct = costedCostUnits > 0 ? ((costedNetUnits - costedCostUnits) / costedCostUnits) * 100 : null;
+      const avgNetUnits = count > 0 ? Math.round(totalNetUnits / count) : null;
+
+      return {
+        count,
+        totalBuyerUnits,
+        totalNetUnits,
+        totalFeeUnits,
+        totalCostUnits,
+        totalGems,
+        costedCostUnits,
+        costedNetUnits,
+        weightedRatio,
+        profitUnits,
+        profitPct,
+        avgNetUnits,
+        modeCounts,
+      };
+    }
+
+    function aggregateBuckets(list, period, customFrom, customTo) {
+      const active = list.filter((r) => r.status !== 'void');
+      if (!active.length) return [];
+
+      const { startMs, endMs } = resolvePeriodRange(period, customFrom, customTo);
+      const minTs = startMs ?? Math.min(...active.map((r) => r.recordedAt));
+      const maxTs = endMs ?? Math.max(...active.map((r) => r.recordedAt));
+      const spanDays = Math.max(1, Math.ceil((maxTs - minTs) / 86400000));
+
+      let granularity = 'day';
+      if (spanDays > 180) granularity = 'month';
+      else if (spanDays > 45) granularity = 'week';
+
+      const keyForTs = (ts) => {
+        const d = new Date(ts);
+        if (granularity === 'month') {
+          return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+        }
+        if (granularity === 'week') {
+          const day = d.getDay() || 7;
+          const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day + 1);
+          return `${mon.getFullYear()}-${pad2(mon.getMonth() + 1)}-${pad2(mon.getDate())}`;
+        }
+        return toLocalDateStr(ts);
+      };
+
+      const labelForKey = (key) => {
+        if (granularity === 'month') return key;
+        return key.slice(5); // MM-DD
+      };
+
+      const map = new Map();
+      // Pre-fill contiguous days for short explicit windows (7d / 30d / month / today) so gaps are visually honest
+      if (granularity === 'day' && spanDays <= 35 && startMs !== null && endMs !== null) {
+        const cur = new Date(startMs);
+        const endDate = new Date(endMs);
+        let guard = 0;
+        while (cur.getTime() <= endDate.getTime() && guard++ < 40) {
+          const k = toLocalDateStr(cur.getTime());
+          map.set(k, { key: k, label: labelForKey(k), count: 0, netUnits: 0, costUnits: 0, buyerUnits: 0 });
+          cur.setDate(cur.getDate() + 1);
+        }
+      }
+
+      for (const r of active) {
+        const k = keyForTs(r.recordedAt);
+        let b = map.get(k);
+        if (!b) {
+          b = { key: k, label: labelForKey(k), count: 0, netUnits: 0, costUnits: 0, buyerUnits: 0 };
+          map.set(k, b);
+        }
+        b.count++;
+        b.netUnits += r.netUnits;
+        b.costUnits += r.costUnits;
+        b.buyerUnits += r.buyerUnits;
+      }
+
+      return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
+    }
+
+    function aggregateByGame(list) {
+      const map = new Map();
+      for (const r of list) {
+        if (r.status === 'void') continue;
+        const key = r.appid || r.name;
+        let grp = map.get(key);
+        if (!grp) {
+          grp = {
+            appid: r.appid,
+            name: r.name,
+            enName: r.enName,
+            count: 0,
+            totalGems: 0,
+            totalCostUnits: 0,
+            totalNetUnits: 0,
+            totalBuyerUnits: 0,
+            costedCostUnits: 0,
+            costedNetUnits: 0,
+            lastAt: r.recordedAt,
+          };
+          map.set(key, grp);
+        }
+        grp.count++;
+        grp.totalGems += r.gemCost;
+        grp.totalCostUnits += r.costUnits;
+        grp.totalNetUnits += r.netUnits;
+        grp.totalBuyerUnits += r.buyerUnits;
+        if (r.costUnits > 0) {
+          grp.costedCostUnits += r.costUnits;
+          grp.costedNetUnits += r.netUnits;
+        }
+        if (r.recordedAt > grp.lastAt) grp.lastAt = r.recordedAt;
+      }
+      return Array.from(map.values()).map((grp) => ({
+        ...grp,
+        weightedRatio: grp.costedNetUnits > 0 && grp.costedCostUnits > 0 ? grp.costedCostUnits / grp.costedNetUnits : null,
+        profitUnits: grp.costedCostUnits > 0 ? grp.costedNetUnits - grp.costedCostUnits : null,
+      }));
+    }
+
+    return {
+      subscribe,
+      getAll,
+      getById,
+      addRecord,
+      updateRecord,
+      deleteRecord,
+      exportPayload,
+      importPayload,
+      query,
+      computeKpis,
+      aggregateBuckets,
+      aggregateByGame,
+    };
+  }
+
+  // ---------- Listing Action Service (Extensible seam for future 1-click auto-reprice) ----------
+  function createListingActionService({ getSessionId, getSteamId }) {
+    return {
+      async sellItem(assetid, sellerNetUnits) {
+        return postSellMarketItem(assetid, sellerNetUnits, getSessionId(), getSteamId());
+      },
+      // Extension point for future versions:
+      // async cancelListing(listingId) { ... }
+      // async repriceListing(record, newBuyerUnits) { ... }
+    };
   }
 
   function normalizeHashInput(raw) {
@@ -894,6 +1548,12 @@
     if (units === null || units === undefined) return '—';
     const val = (units / Math.pow(10, cfg.decimals)).toFixed(cfg.decimals);
     return `${cfg.symbol}${val}`;
+  }
+
+  function formatSignedUnits(units, currencyId) {
+    if (units === null || units === undefined) return '—';
+    const sign = units < 0 ? '-' : '+';
+    return `${sign}${formatUnits(Math.abs(units), currencyId)}`;
   }
 
   // ---------- Background Fetch of Steam Booster Data ----------
@@ -1718,6 +2378,67 @@
         padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
       }
       .sbh-lang-btn.active { background: #1a9fff; color: #fff; }
+      .sbh-topbar {
+        display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px;
+        border-bottom: 1px solid #243347;
+      }
+      .sbh-nav-tabs {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: #16202f; border: 1px solid #2b3a50; border-radius: 10px; padding: 3px;
+      }
+      .sbh-nav-tab {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: transparent; color: #9ab0c9; border: none; border-radius: 8px;
+        padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+        transition: background .15s ease, color .15s ease;
+      }
+      .sbh-nav-tab:hover { color: #e6edf5; background: rgba(255, 255, 255, 0.05); }
+      .sbh-nav-tab.active { background: #1a9fff; color: #fff; }
+      .sbh-nav-pill {
+        background: rgba(15, 22, 33, 0.45); color: inherit; border-radius: 999px;
+        padding: 1px 7px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+      }
+      .sbh-kpi-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px; margin-bottom: 12px;
+      }
+      .sbh-kpi-card {
+        background: #192231; border: 1px solid #2b3a50; border-radius: 12px;
+        padding: 13px 14px; display: flex; flex-direction: column; gap: 4px;
+      }
+      .sbh-kpi-val {
+        font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2;
+      }
+      .sbh-kpi-val.green { color: #4ade80; }
+      .sbh-kpi-val.orange { color: #fb923c; }
+      .sbh-kpi-val.red { color: #f87171; }
+      .sbh-kpi-val.blue { color: #7cc4ff; }
+      .sbh-chart-wrap {
+        margin-top: 10px; background: #121a26; border: 1px solid #233247;
+        border-radius: 10px; padding: 10px 12px;
+      }
+      .sbh-chart-svg { width: 100%; height: 190px; display: block; overflow: visible; }
+      .sbh-chart-bar { cursor: pointer; transition: opacity .15s ease; }
+      .sbh-chart-bar:hover { opacity: 0.82; }
+      .sbh-chart-detail {
+        margin-top: 8px; padding: 6px 10px; border-radius: 7px; font-size: 12px;
+        background: #162233; border: 1px solid #263952; color: #c4d7eb; min-height: 18px;
+      }
+      .sbh-stats-date { width: auto; padding: 5px 8px; font-size: 12px; }
+      .sbh-ledger-note {
+        display: block; font-size: 11px; color: #8aa2bd; margin-top: 2px;
+        max-width: 240px; white-space: normal; word-break: break-word;
+      }
+      .sbh-modal.wide { max-width: 520px; max-height: 90vh; overflow-y: auto; }
+      .sbh-history-list {
+        margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: #9ab0c9;
+      }
+      .sbh-history-list li {
+        display: flex; justify-content: space-between; gap: 8px;
+        padding: 3px 0; border-bottom: 1px solid #223045;
+      }
+      .sbh-history-list li:last-child { border-bottom: none; }
       .sbh-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
       .sbh-title { font-size: 18px; font-weight: 700; margin: 0; }
       .sbh-card {
@@ -1914,6 +2635,27 @@
       </div>`;
   }
 
+  function renderTopBarHtml(pages, activePageId, activeLang, t) {
+    const tabsHtml = pages.map((p) => {
+      const badge = p.getBadge ? p.getBadge() : '';
+      const pillHtml = badge !== '' && badge !== null && badge !== undefined
+        ? `<span class="sbh-nav-pill" data-nav-pill="${escapeHtml(p.id)}">${escapeHtml(badge)}</span>`
+        : `<span class="sbh-nav-pill" data-nav-pill="${escapeHtml(p.id)}" style="display:none;"></span>`;
+      return `<button type="button" class="sbh-nav-tab ${p.id === activePageId ? 'active' : ''}" data-page="${escapeHtml(p.id)}">${escapeHtml(t(p.labelKey))}${pillHtml}</button>`;
+    }).join('');
+
+    return `
+      <div class="sbh-topbar">
+        <nav class="sbh-nav-tabs" role="tablist" aria-label="Pages">
+          ${tabsHtml}
+        </nav>
+        <div class="sbh-lang-group" role="group" aria-label="Language">
+          <button class="sbh-lang-btn ${activeLang === 'zh' ? 'active' : ''}" data-lang="zh">中文</button>
+          <button class="sbh-lang-btn ${activeLang === 'en' ? 'active' : ''}" data-lang="en">English</button>
+        </div>
+      </div>`;
+  }
+
   // ---------- Main App ----------
   async function startApp() {
     window.__sbhCleanup?.();
@@ -1988,13 +2730,41 @@
     const eligibleList = Object.values(eligibleMap);
     const gemInfo = steamData.gemInfo;
 
+    // Extensible services: local JSON ledger store & listing action service
+    const ledgerStore = createLedgerStore(steamData.steamId, activeCurrency);
+    const listingService = createListingActionService({
+      getSessionId: () => steamData.sessionId,
+      getSteamId: () => steamData.steamId,
+    });
+
+    // Active top-level page state (supports #pack-helper and #pack-helper/stats)
+    const parseHashPage = () => {
+      const m = window.location.hash.match(/^#pack-helper\/([a-z0-9_-]+)/i);
+      return m ? m[1].toLowerCase() : 'main';
+    };
+    let activePage = parseHashPage() === 'stats' ? 'stats' : 'main';
+
+    // Statistics dashboard local UI filter state
+    const statsState = {
+      period: '30d', // 'today' | '7d' | '30d' | 'month' | 'all' | 'custom'
+      customFrom: toLocalDateStr(Date.now() - 29 * 86400000),
+      customTo: toLocalDateStr(Date.now()),
+      statusFilter: 'confirmed', // 'confirmed' | 'all' | 'void'
+      currencyFilter: null, // null = auto (activeCurrency if present)
+      search: '',
+      gameSort: 'profit', // 'profit' | 'net' | 'count' | 'ratio'
+      gamesOpen: true,
+      bannerMsg: null, // { cls, key, params }
+      selectedBucketKey: null,
+    };
+
     // Separated scan caches so "Scan All Eligible" never overwrites Watchlist data
     const watchPriceCache = {};
     const allScanCache = {};
     const actionMessages = {};
     const busyAppIds = new Set();
     const busyAssetIds = new Set();
-    const pendingConfirmMeta = {}; // assetid -> { appid, isInstantSell, buyer, net, ratio, createdAt }
+    const pendingConfirmMeta = { ...(state.pendingConfirmDrafts || {}) }; // assetid -> draft snapshot (persisted across reloads)
     let pendingPollTimer = null;
     let pendingPollInFlight = false;
     let pendingPollAttempts = 0;
@@ -2105,20 +2875,71 @@
 
     const isPendingConfirm = (assetid) => state.pendingConfirmAssetIds.includes(String(assetid));
 
+    const buildListingDraft = ({ appid, g, pack, actualBuyerUnits, netUnits, mode, isInstantSell, ratio }) => {
+      const id = String(appid);
+      const cfg = getCurrencyCfg(activeCurrency);
+      const divisor = Math.pow(10, cfg.decimals);
+      const gemCost = g ? (Number(g.price) || 0) : 0;
+      const sackPrice = Number(state.sackPrice) || 0;
+      const costUnits = gemCost > 0 && sackPrice > 0 ? Math.round(((gemCost / 1000) * sackPrice) * divisor) : 0;
+      const hashInfo = resolveHashInfo(id, eligibleMap, state, discoveredHashes);
+      return {
+        appid: id,
+        name: g?.name || pack?.name || `#${id}`,
+        enName: g?.enName || g?.name || pack?.name || `#${id}`,
+        marketHashName: pack?.marketHashName || hashInfo.hashName || '',
+        currencyId: activeCurrency,
+        gemCost,
+        sackPrice,
+        costUnits,
+        buyerUnits: actualBuyerUnits,
+        netUnits,
+        mode: mode || 'ask',
+        isInstantSell: Boolean(isInstantSell),
+        buyer: formatUnits(actualBuyerUnits, activeCurrency),
+        net: formatUnits(netUnits, activeCurrency),
+        ratio: ratio !== null && ratio !== undefined ? Number(ratio).toFixed(4) : '—',
+      };
+    };
+
+    const recordConfirmedListing = (assetid, draft) => {
+      if (!draft || !draft.netUnits || draft.netUnits <= 0) return null;
+      return ledgerStore.addRecord({
+        appid: draft.appid,
+        name: draft.name,
+        enName: draft.enName,
+        marketHashName: draft.marketHashName,
+        assetid: String(assetid || ''),
+        currencyId: draft.currencyId || activeCurrency,
+        gemCost: draft.gemCost || 0,
+        sackPrice: draft.sackPrice || 0,
+        costUnits: draft.costUnits || 0,
+        buyerUnits: draft.buyerUnits || buyerPaysForSellerReceives(draft.netUnits),
+        netUnits: draft.netUnits,
+        mode: draft.mode || (draft.isInstantSell ? 'bid' : 'ask'),
+        status: 'confirmed',
+        recordedAt: Date.now(),
+      });
+    };
+
     const markPendingConfirm = (assetid, meta = null) => {
       const id = String(assetid);
       if (meta) pendingConfirmMeta[id] = { ...meta, createdAt: Date.now() };
       else if (!pendingConfirmMeta[id]) pendingConfirmMeta[id] = { createdAt: Date.now() };
+      state.pendingConfirmDrafts = { ...(state.pendingConfirmDrafts || {}), [id]: pendingConfirmMeta[id] };
       if (!state.pendingConfirmAssetIds.includes(id)) {
         state.pendingConfirmAssetIds.push(id);
-        saveState(state);
       }
+      saveState(state);
       startPendingPoll();
     };
 
     const clearPendingForApp = (appid) => {
       const appAssets = new Set((ownedPacksByAppId[String(appid)] || []).map((p) => p.assetid));
-      appAssets.forEach((aid) => delete pendingConfirmMeta[aid]);
+      appAssets.forEach((aid) => {
+        delete pendingConfirmMeta[aid];
+        if (state.pendingConfirmDrafts) delete state.pendingConfirmDrafts[aid];
+      });
       state.pendingConfirmAssetIds = state.pendingConfirmAssetIds.filter((aid) => !appAssets.has(aid));
       saveState(state);
       if (!state.pendingConfirmAssetIds.length) stopPendingPoll();
@@ -2571,20 +3392,28 @@
             const pInfo = pendingRes.pendingByAssetId[aid];
             const pack = packByAssetId[aid];
             const appid = pendingConfirmMeta[aid]?.appid || pack?.appid;
-            if (pInfo && pInfo.netUnits > 0 && (!pendingConfirmMeta[aid] || !pendingConfirmMeta[aid].buyer)) {
+            if (pInfo && pInfo.netUnits > 0 && (!pendingConfirmMeta[aid] || !pendingConfirmMeta[aid].buyer || !pendingConfirmMeta[aid].netUnits)) {
               const g = appid ? eligibleMap[appid] : null;
               const gemCost = g ? (Number(g.price) || 0) : 0;
               const packCost = gemCost ? (gemCost / 1000) * state.sackPrice : null;
               const netVal = pInfo.netUnits / divisor;
-              const ratio = packCost !== null && netVal > 0 ? (packCost / netVal).toFixed(4) : '—';
+              const ratioNum = packCost !== null && netVal > 0 ? packCost / netVal : null;
+              const backfilled = buildListingDraft({
+                appid: appid || '',
+                g,
+                pack,
+                actualBuyerUnits: pInfo.buyerUnits || buyerPaysForSellerReceives(pInfo.netUnits),
+                netUnits: pInfo.netUnits,
+                mode: pendingConfirmMeta[aid]?.mode || 'ask',
+                isInstantSell: Boolean(pendingConfirmMeta[aid]?.isInstantSell),
+                ratio: ratioNum,
+              });
               pendingConfirmMeta[aid] = {
                 ...(pendingConfirmMeta[aid] || {}),
-                appid: appid || '',
-                isInstantSell: false,
-                buyer: formatUnits(pInfo.buyerUnits, activeCurrency),
-                net: formatUnits(pInfo.netUnits, activeCurrency),
-                ratio,
+                ...backfilled,
               };
+              state.pendingConfirmDrafts = { ...(state.pendingConfirmDrafts || {}), [aid]: pendingConfirmMeta[aid] };
+              syncedAdded = true;
             }
             if (!quiet && appid) {
               const meta = pendingConfirmMeta[aid];
@@ -2611,11 +3440,14 @@
 
       if (confirmedIds.length > 0 || canceledIds.length > 0 || syncedAdded) {
         state.pendingConfirmAssetIds = remainingPending;
-        saveState(state);
 
         for (const aid of confirmedIds) {
-          const meta = pendingConfirmMeta[aid];
+          const meta = pendingConfirmMeta[aid] || state.pendingConfirmDrafts?.[aid];
           delete pendingConfirmMeta[aid];
+          if (state.pendingConfirmDrafts) delete state.pendingConfirmDrafts[aid];
+          if (meta && meta.netUnits > 0) {
+            recordConfirmedListing(aid, meta);
+          }
           if (meta && meta.buyer) {
             const appid = meta.appid || packByAssetId[aid]?.appid;
             const msgKey = meta.isInstantSell ? 'actSellConfirmedSold' : 'actSellConfirmedLive';
@@ -2630,8 +3462,9 @@
         }
 
         for (const aid of canceledIds) {
-          const meta = pendingConfirmMeta[aid];
+          const meta = pendingConfirmMeta[aid] || state.pendingConfirmDrafts?.[aid];
           delete pendingConfirmMeta[aid];
+          if (state.pendingConfirmDrafts) delete state.pendingConfirmDrafts[aid];
           const appid = meta?.appid || packByAssetId[aid]?.appid;
           if (meta && meta.buyer) {
             const msgParams = { buyer: meta.buyer, net: meta.net, ratio: meta.ratio || '—' };
@@ -2642,6 +3475,8 @@
             setProgress(1, 1, 'actSellCanceledGeneric');
           }
         }
+
+        saveState(state);
       }
 
       if (state.pendingConfirmAssetIds.length > 0) startPendingPoll();
@@ -2724,7 +3559,7 @@
           if (vol < 5) warnings.push(t('warnLowVol', { vol }));
         }
 
-        if (warnings.length > 0 && mode !== 'custom') {
+        if (warnings.length > 0) {
           const rows = [
             [t('modalGemsLabel'), `${gemCost} (${formatUnits(Math.round(askEv.packCost * Math.pow(10, getCurrencyCfg(activeCurrency).decimals)), activeCurrency)})`],
             [t('modalAskRow'), askEv.ratio !== null ? `${formatUnits(askEv.buyerUnits, activeCurrency)} → ${formatUnits(askEv.netUnits, activeCurrency)} (${askEv.ratio.toFixed(4)})` : '—'],
@@ -3052,26 +3887,33 @@
         renderTargets();
         renderOwnedInventory();
 
-        const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId, steamData.steamId);
+        const sellRes = await listingService.sellItem(pack.assetid, netUnits);
         if (!sellRes.ok) {
           setActionMsg(id, 'err', 'actSellErr', { err: formatResError(sellRes) });
           return;
         }
 
-        const buyerStr = formatUnits(actualBuyerUnits, activeCurrency);
-        const netStr = formatUnits(netUnits, activeCurrency);
-        const ratioStr = ratio !== null ? ratio.toFixed(4) : '—';
         const isInstantSell = mode === 'bid' || (Boolean(entry.bidUnits) && actualBuyerUnits <= entry.bidUnits);
+        const draft = buildListingDraft({
+          appid: id,
+          g,
+          pack,
+          actualBuyerUnits,
+          netUnits,
+          mode,
+          isInstantSell,
+          ratio,
+        });
 
         if (sellRes.requiresConfirmation) {
-          markPendingConfirm(pack.assetid, { appid: id, isInstantSell, buyer: buyerStr, net: netStr, ratio: ratioStr });
+          markPendingConfirm(pack.assetid, draft);
           const msgKey = sellRes.needsEmailConfirm
             ? 'actSellWaitEmailConfirm'
             : (isInstantSell ? 'actSellWaitConfirmBid' : 'actSellWaitConfirm');
           const msgParams = {
-            buyer: buyerStr,
-            net: netStr,
-            ratio: ratioStr,
+            buyer: draft.buyer,
+            net: draft.net,
+            ratio: draft.ratio,
             domain: sellRes.emailDomain || 'email',
           };
           setActionMsg(id, 'warn', msgKey, msgParams);
@@ -3081,11 +3923,12 @@
           if (ownedPacksByAppId[id]) {
             ownedPacksByAppId[id] = ownedPacksByAppId[id].filter((p) => p.assetid !== pack.assetid);
           }
+          recordConfirmedListing(pack.assetid, draft);
           const okKey = isInstantSell ? 'actSellSoldDirect' : 'actSellLive';
           setActionMsg(id, 'ok', okKey, {
-            buyer: buyerStr,
-            net: netStr,
-            ratio: ratioStr,
+            buyer: draft.buyer,
+            net: draft.net,
+            ratio: draft.ratio,
           });
         }
         updateMetaCounters();
@@ -3264,13 +4107,20 @@
             name: getDisplayName(g, pack.name),
           });
 
-          const buyerStr = formatUnits(actualBuyerUnits, activeCurrency);
-          const netStr = formatUnits(netUnits, activeCurrency);
-          const ratioStr = ratio !== null && ratio !== undefined ? ratio.toFixed(4) : '—';
           const entry = watchPriceCache[pack.appid] || {};
           const isInstantSell = Boolean(entry.bidUnits) && actualBuyerUnits <= entry.bidUnits;
+          const draft = buildListingDraft({
+            appid: pack.appid,
+            g,
+            pack,
+            actualBuyerUnits,
+            netUnits,
+            mode: 'ask',
+            isInstantSell,
+            ratio,
+          });
 
-          const sellRes = await postSellMarketItem(pack.assetid, netUnits, steamData.sessionId, steamData.steamId);
+          const sellRes = await listingService.sellItem(pack.assetid, netUnits);
           if (!sellRes.ok) {
             failCount++;
             setActionMsg(pack.appid, 'err', 'actSellErr', { err: formatResError(sellRes) });
@@ -3280,14 +4130,14 @@
             }
           } else if (sellRes.requiresConfirmation) {
             confirmCount++;
-            markPendingConfirm(pack.assetid, { appid: pack.appid, isInstantSell, buyer: buyerStr, net: netStr, ratio: ratioStr });
+            markPendingConfirm(pack.assetid, draft);
             const msgKey = sellRes.needsEmailConfirm
               ? 'actSellWaitEmailConfirm'
               : (isInstantSell ? 'actSellWaitConfirmBid' : 'actSellWaitConfirm');
             setActionMsg(pack.appid, 'warn', msgKey, {
-              buyer: buyerStr,
-              net: netStr,
-              ratio: ratioStr,
+              buyer: draft.buyer,
+              net: draft.net,
+              ratio: draft.ratio,
               domain: sellRes.emailDomain || 'email',
             });
           } else {
@@ -3296,10 +4146,11 @@
             if (ownedPacksByAppId[pack.appid]) {
               ownedPacksByAppId[pack.appid] = ownedPacksByAppId[pack.appid].filter((p) => p.assetid !== pack.assetid);
             }
+            recordConfirmedListing(pack.assetid, draft);
             setActionMsg(pack.appid, 'ok', isInstantSell ? 'actSellSoldDirect' : 'actSellLive', {
-              buyer: buyerStr,
-              net: netStr,
-              ratio: ratioStr,
+              buyer: draft.buyer,
+              net: draft.net,
+              ratio: draft.ratio,
             });
           }
           updateMetaCounters();
@@ -4325,6 +5176,876 @@
       });
     }
 
+    // ---------- Statistics Dashboard: Add / Edit Record Modal ----------
+    function openRecordModal(existingRecord = null) {
+      return new Promise((resolve) => {
+        document.querySelector('.sbh-modal-backdrop')?.remove();
+        const isEdit = Boolean(existingRecord);
+        const recCurr = existingRecord?.currencyId || activeCurrency;
+        const cfg = getCurrencyCfg(recCurr);
+        const divisor = Math.pow(10, cfg.decimals);
+
+        const initAppId = existingRecord?.appid || '';
+        const initName = existingRecord
+          ? (state.lang === 'en' ? (existingRecord.enName || existingRecord.name) : (existingRecord.name || existingRecord.enName))
+          : '';
+        const initGems = existingRecord ? existingRecord.gemCost : 0;
+        const initCostStr = existingRecord && existingRecord.costUnits > 0
+          ? (existingRecord.costUnits / divisor).toFixed(cfg.decimals)
+          : '';
+        const initBuyerStr = existingRecord && existingRecord.buyerUnits > 0
+          ? (existingRecord.buyerUnits / divisor).toFixed(cfg.decimals)
+          : '';
+        const initDateStr = toLocalDateTimeInputValue(existingRecord?.recordedAt || Date.now());
+        const initStatus = existingRecord?.status === 'void' ? 'void' : 'confirmed';
+        const initNote = existingRecord?.note || '';
+
+        const sortedEligible = !isEdit
+          ? [...eligibleList].sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b)))
+          : [];
+        const gameOptionsHtml = sortedEligible
+          .map((g) => `<option value="${escapeHtml(g.appid)}">${escapeHtml(getDisplayName(g))} (#${escapeHtml(g.appid)} · ${g.price})</option>`)
+          .join('');
+
+        const historyItemsHtml = isEdit && Array.isArray(existingRecord.priceHistory) && existingRecord.priceHistory.length > 1
+          ? `<div style="margin-top:10px;">
+               <div class="sbh-label">${escapeHtml(t('statsPriceHistoryLabel'))}</div>
+               <ul class="sbh-history-list">
+                 ${existingRecord.priceHistory.map((h) => `
+                   <li>
+                     <span>${escapeHtml(formatRecordDate(h.at))} · ${escapeHtml(t(`statsReason_${h.reason}`) || h.reason)}</span>
+                     <b>${escapeHtml(formatUnits(h.buyerUnits, recCurr))} → ${escapeHtml(formatUnits(h.netUnits, recCurr))}</b>
+                   </li>`).join('')}
+               </ul>
+             </div>`
+          : '';
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'sbh-modal-backdrop';
+        const modal = document.createElement('div');
+        modal.className = 'sbh-modal wide';
+        modal.innerHTML = `
+          <div style="font-size:15px;font-weight:700;color:#e6edf5;">
+            ${escapeHtml(isEdit ? t('statsModalEditTitle', { name: initName || `#${initAppId}` }) : t('statsModalAddTitle'))}
+          </div>
+          ${!isEdit ? `
+            <div style="margin-top:10px;">
+              <label class="sbh-label" for="sbh-rec-pick">${escapeHtml(t('statsFieldGamePick'))}</label>
+              <select class="sbh-select" id="sbh-rec-pick">
+                <option value="">${escapeHtml(t('statsFieldGamePickNone'))}</option>
+                ${gameOptionsHtml}
+              </select>
+            </div>` : ''}
+          <div class="sbh-grid" style="margin-top:10px;">
+            <div>
+              <label class="sbh-label" for="sbh-rec-appid">${escapeHtml(t('statsFieldAppId'))}</label>
+              <input class="sbh-input" id="sbh-rec-appid" type="text" value="${escapeHtml(initAppId)}" placeholder="1451940" />
+            </div>
+            <div>
+              <label class="sbh-label" for="sbh-rec-name">${escapeHtml(t('statsFieldGameName'))}</label>
+              <input class="sbh-input" id="sbh-rec-name" type="text" value="${escapeHtml(initName)}" />
+            </div>
+          </div>
+          <div class="sbh-grid" style="margin-top:10px;">
+            <div>
+              <label class="sbh-label" for="sbh-rec-date">${escapeHtml(t('statsFieldDate'))}</label>
+              <input class="sbh-input" id="sbh-rec-date" type="datetime-local" value="${escapeHtml(initDateStr)}" />
+            </div>
+            <div>
+              <label class="sbh-label" for="sbh-rec-status">${escapeHtml(t('statsFieldStatus'))}</label>
+              <select class="sbh-select" id="sbh-rec-status">
+                <option value="confirmed" ${initStatus === 'confirmed' ? 'selected' : ''}>${escapeHtml(t('statsStatusConfirmed'))}</option>
+                <option value="void" ${initStatus === 'void' ? 'selected' : ''}>${escapeHtml(t('statsStatusVoid'))}</option>
+              </select>
+            </div>
+          </div>
+          <div class="sbh-grid" style="margin-top:10px;">
+            <div>
+              <label class="sbh-label" for="sbh-rec-gems">${escapeHtml(t('statsFieldGems'))}</label>
+              <input class="sbh-input" id="sbh-rec-gems" type="number" step="1" min="0" value="${initGems || ''}" />
+            </div>
+            <div>
+              <label class="sbh-label" for="sbh-rec-cost">${escapeHtml(t('statsFieldCost', { symbol: cfg.symbol }))}</label>
+              <input class="sbh-input" id="sbh-rec-cost" type="number" step="0.01" min="0" value="${escapeHtml(initCostStr)}" />
+            </div>
+          </div>
+          <div class="sbh-grid" style="margin-top:10px;">
+            <div>
+              <label class="sbh-label" for="sbh-rec-buyer">${escapeHtml(t('statsFieldBuyer', { symbol: cfg.symbol }))}</label>
+              <input class="sbh-input" id="sbh-rec-buyer" type="number" step="0.01" min="0.03" value="${escapeHtml(initBuyerStr)}" />
+            </div>
+            <div>
+              <label class="sbh-label" for="sbh-rec-ratio">${escapeHtml(t('statsFieldRatio'))}</label>
+              <input class="sbh-input" id="sbh-rec-ratio" type="number" step="0.005" min="0.01" />
+            </div>
+          </div>
+          <div class="sbh-item-card" style="margin-top:10px;">
+            <div class="sbh-row" style="justify-content:space-between;">
+              <span class="sbh-meta" style="margin:0;">${escapeHtml(t('customPreviewNetRow'))}</span>
+              <b id="sbh-rec-preview-net" style="font-size:13px;">—</b>
+            </div>
+            <div class="sbh-row" style="justify-content:space-between;margin-top:5px;">
+              <span class="sbh-meta" style="margin:0;">${escapeHtml(t('customPreviewRatioRow'))}</span>
+              <b id="sbh-rec-preview-ratio" style="font-size:13px;">—</b>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label class="sbh-label" for="sbh-rec-note">${escapeHtml(t('statsFieldNote'))}</label>
+            <input class="sbh-input" id="sbh-rec-note" type="text" value="${escapeHtml(initNote)}" placeholder="${escapeHtml(t('statsFieldNotePlaceholder'))}" />
+          </div>
+          ${historyItemsHtml}
+          <div class="sbh-action-msg err" id="sbh-rec-err" style="display:none;"></div>
+          <div class="sbh-row" style="justify-content:flex-end;margin-top:14px;">
+            <button class="sbh-btn small secondary" type="button" id="sbh-rec-cancel">${escapeHtml(t('confirmCancel'))}</button>
+            <button class="sbh-btn small" type="button" id="sbh-rec-save">${escapeHtml(t('statsSaveBtn'))}</button>
+          </div>`;
+
+        const pickEl = modal.querySelector('#sbh-rec-pick');
+        const appIdEl = modal.querySelector('#sbh-rec-appid');
+        const nameEl = modal.querySelector('#sbh-rec-name');
+        const dateEl = modal.querySelector('#sbh-rec-date');
+        const statusEl = modal.querySelector('#sbh-rec-status');
+        const gemsEl = modal.querySelector('#sbh-rec-gems');
+        const costEl = modal.querySelector('#sbh-rec-cost');
+        const buyerEl = modal.querySelector('#sbh-rec-buyer');
+        const ratioEl = modal.querySelector('#sbh-rec-ratio');
+        const previewNetEl = modal.querySelector('#sbh-rec-preview-net');
+        const previewRatioEl = modal.querySelector('#sbh-rec-preview-ratio');
+        const noteEl = modal.querySelector('#sbh-rec-note');
+        const errEl = modal.querySelector('#sbh-rec-err');
+
+        let resolvedBuyerUnits = existingRecord?.buyerUnits || 0;
+        let resolvedNetUnits = existingRecord?.netUnits || 0;
+
+        const getEffectiveCostUnits = () => {
+          const explicit = parsePriceToMinorUnits(costEl.value, recCurr);
+          if (explicit !== null && explicit >= 0 && costEl.value.trim() !== '') return explicit;
+          const gems = Math.max(0, Math.round(Number(gemsEl.value) || 0));
+          const sack = existingRecord?.sackPrice || state.sackPrice || 0;
+          if (gems > 0 && sack > 0) return Math.round(((gems / 1000) * sack) * divisor);
+          return 0;
+        };
+
+        const renderPreview = (buyerUnits, netUnits) => {
+          resolvedBuyerUnits = buyerUnits || 0;
+          resolvedNetUnits = netUnits || 0;
+          if (!buyerUnits || !netUnits) {
+            previewNetEl.textContent = '—';
+            previewRatioEl.textContent = '—';
+            previewRatioEl.className = '';
+            return null;
+          }
+          const costUnits = getEffectiveCostUnits();
+          const ratio = costUnits > 0 && netUnits > 0 ? costUnits / netUnits : null;
+          previewNetEl.textContent = `${formatUnits(buyerUnits, recCurr)} → ${formatUnits(netUnits, recCurr)}`;
+          if (ratio !== null) {
+            previewRatioEl.textContent = `${ratio.toFixed(4)} / ${state.targetRatio.toFixed(2)}`;
+            previewRatioEl.className = ratio <= state.targetRatio + 1e-9 ? 'sbh-ok-txt' : 'sbh-bad-txt';
+          } else {
+            previewRatioEl.textContent = `— / ${state.targetRatio.toFixed(2)}`;
+            previewRatioEl.className = '';
+          }
+          return ratio;
+        };
+
+        const syncFromBuyer = () => {
+          const desired = parsePriceToMinorUnits(buyerEl.value, recCurr);
+          if (!desired || desired < 3) {
+            if (document.activeElement !== ratioEl) ratioEl.value = '';
+            renderPreview(0, 0);
+            return;
+          }
+          const netUnits = sellerReceivesFromBuyerPays(desired);
+          const actualBuyer = buyerPaysForSellerReceives(netUnits);
+          const ratio = renderPreview(actualBuyer, netUnits);
+          if (document.activeElement !== ratioEl) {
+            ratioEl.value = ratio !== null ? ratio.toFixed(4) : '';
+          }
+        };
+
+        const syncFromRatio = () => {
+          const costUnits = getEffectiveCostUnits();
+          const r = parseFloat(ratioEl.value);
+          if (!costUnits || !Number.isFinite(r) || r <= 0) {
+            renderPreview(0, 0);
+            return;
+          }
+          const netUnits = Math.max(1, Math.ceil(costUnits / r - 1e-9));
+          const actualBuyer = buyerPaysForSellerReceives(netUnits);
+          if (document.activeElement !== buyerEl) {
+            buyerEl.value = (actualBuyer / divisor).toFixed(cfg.decimals);
+          }
+          renderPreview(actualBuyer, netUnits);
+        };
+
+        pickEl?.addEventListener('change', () => {
+          const g = eligibleMap[pickEl.value];
+          if (!g) return;
+          appIdEl.value = String(g.appid);
+          nameEl.value = getDisplayName(g);
+          gemsEl.value = String(Number(g.price) || 0);
+          const estCost = ((Number(g.price) || 0) / 1000) * (state.sackPrice || 0);
+          costEl.value = estCost > 0 ? estCost.toFixed(cfg.decimals) : '';
+          syncFromBuyer();
+        });
+
+        gemsEl.addEventListener('input', () => {
+          const gems = Math.max(0, Math.round(Number(gemsEl.value) || 0));
+          const sack = existingRecord?.sackPrice || state.sackPrice || 0;
+          if (gems > 0 && sack > 0) {
+            costEl.value = (((gems / 1000) * sack)).toFixed(cfg.decimals);
+          }
+          syncFromBuyer();
+        });
+        costEl.addEventListener('input', syncFromBuyer);
+        buyerEl.addEventListener('input', syncFromBuyer);
+        ratioEl.addEventListener('input', syncFromRatio);
+
+        const finish = (val) => {
+          document.removeEventListener('keydown', onKey);
+          backdrop.remove();
+          resolve(val);
+        };
+        const onKey = (ev) => {
+          if (ev.key === 'Escape') finish(null);
+        };
+        document.addEventListener('keydown', onKey);
+        backdrop.addEventListener('click', (ev) => {
+          if (ev.target === backdrop) finish(null);
+        });
+        modal.querySelector('#sbh-rec-cancel').addEventListener('click', () => finish(null));
+
+        modal.querySelector('#sbh-rec-save').addEventListener('click', () => {
+          const appid = appIdEl.value.trim();
+          const g = appid ? eligibleMap[appid] : null;
+          const rawName = nameEl.value.trim();
+          if ((!appid && !rawName) || !resolvedNetUnits || resolvedNetUnits <= 0) {
+            errEl.textContent = t('statsMissingGameOrPrice');
+            errEl.style.display = 'block';
+            return;
+          }
+          const parsedTs = dateEl.value ? new Date(dateEl.value).getTime() : Date.now();
+          const recordedAt = Number.isFinite(parsedTs) && parsedTs > 0 ? parsedTs : Date.now();
+          const gems = Math.max(0, Math.round(Number(gemsEl.value) || 0));
+          const costUnits = getEffectiveCostUnits();
+          const payload = {
+            appid,
+            name: g?.name || rawName || `#${appid}`,
+            enName: g?.enName || rawName || `#${appid}`,
+            marketHashName: existingRecord?.marketHashName || (appid ? resolveHashInfo(appid, eligibleMap, state, discoveredHashes).hashName : ''),
+            currencyId: recCurr,
+            gemCost: gems,
+            sackPrice: existingRecord?.sackPrice || state.sackPrice || 0,
+            costUnits,
+            buyerUnits: resolvedBuyerUnits,
+            netUnits: resolvedNetUnits,
+            mode: existingRecord?.mode || 'manual',
+            status: statusEl.value === 'void' ? 'void' : 'confirmed',
+            recordedAt,
+            note: noteEl.value.trim(),
+          };
+          finish(payload);
+        });
+
+        backdrop.appendChild(modal);
+        document.body.appendChild(backdrop);
+        syncFromBuyer();
+        if (isEdit) buyerEl.focus();
+      });
+    }
+
+    // ---------- Statistics Dashboard: Inline SVG Trend Chart ----------
+    function renderStatsChartHtml(buckets, currencyId) {
+      if (!buckets.length) {
+        return `<div class="sbh-meta" style="margin-top:8px;">${escapeHtml(t('statsChartEmpty'))}</div>`;
+      }
+
+      const W = 860;
+      const H = 185;
+      const padL = 60;
+      const padR = 14;
+      const padT = 14;
+      const padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxVal = Math.max(
+        1,
+        ...buckets.map((b) => Math.max(b.netUnits, b.costUnits))
+      );
+
+      const gridLines = [0, 0.5, 1].map((frac) => {
+        const y = padT + plotH - frac * plotH;
+        const valUnits = Math.round(maxVal * frac);
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#243347" stroke-dasharray="3 3" stroke-width="1" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#7f97b2" font-size="11" text-anchor="end">${escapeHtml(formatUnits(valUnits, currencyId))}</text>`;
+      }).join('');
+
+      const slotW = plotW / buckets.length;
+      const barGroupW = Math.min(34, Math.max(6, slotW * 0.72));
+      const singleBarW = Math.max(2.5, (barGroupW - 2) / 2);
+      const labelStep = Math.max(1, Math.ceil(buckets.length / 10));
+
+      const barsHtml = buckets.map((b, i) => {
+        const cx = padL + i * slotW + slotW / 2;
+        const netH = b.netUnits > 0 ? Math.max(2, (b.netUnits / maxVal) * plotH) : 0;
+        const costH = b.costUnits > 0 ? Math.max(2, (b.costUnits / maxVal) * plotH) : 0;
+        const costX = cx - barGroupW / 2;
+        const netX = costX + singleBarW + 2;
+        const costY = padT + plotH - costH;
+        const netY = padT + plotH - netH;
+        const profitUnits = b.costUnits > 0 ? b.netUnits - b.costUnits : null;
+        const ratioStr = b.costUnits > 0 && b.netUnits > 0 ? (b.costUnits / b.netUnits).toFixed(4) : '—';
+        const tip = t('statsChartBucketDetail', {
+          label: b.key,
+          count: b.count,
+          net: formatUnits(b.netUnits, currencyId),
+          cost: formatUnits(b.costUnits, currencyId),
+          profit: profitUnits !== null ? formatSignedUnits(profitUnits, currencyId) : '—',
+          ratio: ratioStr,
+        });
+        const isSelected = statsState.selectedBucketKey === b.key;
+        const showLabel = i % labelStep === 0 || i === buckets.length - 1;
+        return `
+          <g class="sbh-chart-bar" data-bucket="${escapeHtml(b.key)}">
+            <title>${escapeHtml(tip)}</title>
+            <rect x="${(padL + i * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="${isSelected ? 'rgba(26,159,255,0.10)' : 'transparent'}" rx="3" />
+            ${costH > 0 ? `<rect x="${costX.toFixed(1)}" y="${costY.toFixed(1)}" width="${singleBarW.toFixed(1)}" height="${costH.toFixed(1)}" fill="#64748b" rx="2" />` : ''}
+            ${netH > 0 ? `<rect x="${netX.toFixed(1)}" y="${netY.toFixed(1)}" width="${singleBarW.toFixed(1)}" height="${netH.toFixed(1)}" fill="${isSelected ? '#4ade80' : '#1a9fff'}" rx="2" />` : ''}
+            ${showLabel ? `<text x="${cx.toFixed(1)}" y="${H - 7}" fill="#8da4be" font-size="10.5" text-anchor="middle">${escapeHtml(b.label)}</text>` : ''}
+          </g>`;
+      }).join('');
+
+      return `
+        <div class="sbh-chart-wrap">
+          <svg class="sbh-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(t('statsChartTitle'))}">
+            ${gridLines}
+            ${barsHtml}
+          </svg>
+          <div class="sbh-chart-detail" id="sbh-stats-chart-detail">${escapeHtml(t('statsChartHoverHint'))}</div>
+        </div>`;
+    }
+
+    // ---------- Statistics Dashboard Renderer (Preserves Search Input Focus) ----------
+    function renderStatsDynamicBody() {
+      const statsBody = ui.statsDynamicEl;
+      if (!statsBody) return;
+
+      const allRecords = ledgerStore.getAll();
+      const currenciesPresent = Array.from(new Set(allRecords.map((r) => Number(r.currencyId)))).filter((c) => CURRENCIES[c]);
+      const displayCurrency = statsState.currencyFilter !== null && currenciesPresent.includes(statsState.currencyFilter)
+        ? statsState.currencyFilter
+        : (currenciesPresent.includes(activeCurrency) ? activeCurrency : (currenciesPresent[0] || activeCurrency));
+
+      if (ui.statsCurrWrap && ui.statsCurrSelect) {
+        if (currenciesPresent.length > 1) {
+          ui.statsCurrWrap.style.display = 'inline-flex';
+          ui.statsCurrSelect.innerHTML = currenciesPresent
+            .map((cid) => `<option value="${cid}" ${cid === displayCurrency ? 'selected' : ''}>${escapeHtml(formatCurrencyLabel(cid, state.lang))}</option>`)
+            .join('');
+        } else {
+          ui.statsCurrWrap.style.display = 'none';
+        }
+      }
+
+      if (ui.statsBannerEl) {
+        if (statsState.bannerMsg) {
+          ui.statsBannerEl.className = `sbh-action-msg ${statsState.bannerMsg.cls}`;
+          ui.statsBannerEl.textContent = t(statsState.bannerMsg.key, statsState.bannerMsg.params);
+          ui.statsBannerEl.style.display = 'block';
+        } else {
+          ui.statsBannerEl.style.display = 'none';
+        }
+      }
+
+      // Period records for KPIs, Trend Chart, and Game Breakdown (strictly confirmed/non-void in chosen currency)
+      const periodConfirmed = ledgerStore.query({
+        period: statsState.period,
+        customFrom: statsState.customFrom,
+        customTo: statsState.customTo,
+        status: 'confirmed',
+        currencyId: currenciesPresent.length > 1 ? displayCurrency : null,
+      });
+
+      // Filtered records for the Ledger Table (respects status filter + search box)
+      const ledgerFiltered = ledgerStore.query({
+        period: statsState.period,
+        customFrom: statsState.customFrom,
+        customTo: statsState.customTo,
+        status: statsState.statusFilter,
+        currencyId: currenciesPresent.length > 1 ? displayCurrency : null,
+        search: statsState.search,
+      });
+
+      const kpis = ledgerStore.computeKpis(periodConfirmed);
+      const buckets = ledgerStore.aggregateBuckets(periodConfirmed, statsState.period, statsState.customFrom, statsState.customTo);
+      const games = ledgerStore.aggregateByGame(periodConfirmed);
+
+      games.sort((a, b) => {
+        if (statsState.gameSort === 'net') return b.totalNetUnits - a.totalNetUnits;
+        if (statsState.gameSort === 'count') return b.count - a.count || b.totalNetUnits - a.totalNetUnits;
+        if (statsState.gameSort === 'ratio') return (a.weightedRatio ?? 999) - (b.weightedRatio ?? 999);
+        return (b.profitUnits ?? -999999999) - (a.profitUnits ?? -999999999);
+      });
+
+      const ratioCls = getGridRatioClass(kpis.weightedRatio, state.targetRatio);
+      const profitSubText = kpis.profitUnits !== null
+        ? t('statsKpiProfitSub', {
+          profit: formatSignedUnits(kpis.profitUnits, displayCurrency),
+          pct: `${kpis.profitPct >= 0 ? '+' : ''}${kpis.profitPct.toFixed(1)}%`,
+        })
+        : t('statsKpiProfitNoCost');
+
+      const modeParts = ['ask', 'bid', 'custom', 'manual']
+        .filter((m) => (kpis.modeCounts[m] || 0) > 0)
+        .map((m) => `${t(`statsMode_${m}`)} ${kpis.modeCounts[m]}`)
+        .join(' · ') || '—';
+
+      const gamesRowsHtml = games.map((g) => {
+        const gObj = g.appid ? eligibleMap[g.appid] : null;
+        const gName = gObj ? getDisplayName(gObj) : (state.lang === 'en' ? (g.enName || g.name) : (g.name || g.enName));
+        const rCls = getGridRatioClass(g.weightedRatio, state.targetRatio);
+        const profitHtml = g.profitUnits !== null
+          ? `<span class="${g.profitUnits >= 0 ? 'sbh-ok-txt' : 'sbh-bad-txt'}">${escapeHtml(formatSignedUnits(g.profitUnits, displayCurrency))}</span>`
+          : '—';
+        return `
+          <tr>
+            <td class="name"><b>${escapeHtml(gName)}</b> ${g.appid ? `<span class="sbh-meta">#${escapeHtml(g.appid)}</span>` : ''}</td>
+            <td>${g.count}</td>
+            <td>${g.totalGems > 0 ? g.totalGems.toLocaleString() : '—'} / ${g.totalCostUnits > 0 ? escapeHtml(formatUnits(g.totalCostUnits, displayCurrency)) : '—'}</td>
+            <td><b>${escapeHtml(formatUnits(g.totalNetUnits, displayCurrency))}</b></td>
+            <td><span class="sbh-ratio-num ${rCls}">${g.weightedRatio !== null ? g.weightedRatio.toFixed(4) : '—'}</span></td>
+            <td>${profitHtml}</td>
+          </tr>`;
+      }).join('');
+
+      statsBody.innerHTML = `
+        <div class="sbh-kpi-grid">
+          <div class="sbh-kpi-card">
+            <span class="sbh-label">${escapeHtml(t('statsKpiNet'))}</span>
+            <span class="sbh-kpi-val blue">${escapeHtml(formatUnits(kpis.totalNetUnits, displayCurrency))}</span>
+            <span class="sbh-meta" style="margin:0;">${escapeHtml(t('statsKpiNetSub', {
+              buyer: formatUnits(kpis.totalBuyerUnits, displayCurrency),
+              fee: formatUnits(kpis.totalFeeUnits, displayCurrency),
+            }))}</span>
+          </div>
+          <div class="sbh-kpi-card">
+            <span class="sbh-label">${escapeHtml(t('statsKpiCost'))}</span>
+            <span class="sbh-kpi-val">${escapeHtml(formatUnits(kpis.totalCostUnits, displayCurrency))}</span>
+            <span class="sbh-meta" style="margin:0;">${escapeHtml(t('statsKpiCostSub', { gems: kpis.totalGems.toLocaleString() }))}</span>
+          </div>
+          <div class="sbh-kpi-card">
+            <span class="sbh-label">${escapeHtml(t('statsKpiRatio'))}</span>
+            <span class="sbh-kpi-val ${ratioCls}">${kpis.weightedRatio !== null ? kpis.weightedRatio.toFixed(4) : '—'}</span>
+            <span class="sbh-meta" style="margin:0;">${escapeHtml(profitSubText)}</span>
+          </div>
+          <div class="sbh-kpi-card">
+            <span class="sbh-label">${escapeHtml(t('statsKpiCount'))}</span>
+            <span class="sbh-kpi-val">${kpis.count}</span>
+            <span class="sbh-meta" style="margin:0;">${escapeHtml(t('statsKpiCountSub', {
+              avg: kpis.avgNetUnits !== null ? formatUnits(kpis.avgNetUnits, displayCurrency) : '—',
+              modes: modeParts,
+            }))}</span>
+          </div>
+        </div>
+
+        <div class="sbh-card">
+          <div class="sbh-row" style="justify-content:space-between;">
+            <b>${escapeHtml(t('statsChartTitle'))}</b>
+            <div class="sbh-meta" style="margin:0;">
+              <span class="sbh-legend-dot" style="background:#1a9fff;"></span>${escapeHtml(t('statsChartLegendNet'))} &nbsp;
+              <span class="sbh-legend-dot" style="background:#64748b;"></span>${escapeHtml(t('statsChartLegendCost'))}
+            </div>
+          </div>
+          ${renderStatsChartHtml(buckets, displayCurrency)}
+        </div>
+
+        <div class="sbh-card">
+          <details id="sbh-stats-games-details" ${statsState.gamesOpen ? 'open' : ''}>
+            <summary>
+              <span class="sbh-summary-bar">
+                <span>${escapeHtml(t('statsGamesTitle', { count: games.length }))}</span>
+              </span>
+            </summary>
+            ${games.length ? `
+              <div class="sbh-row" style="margin-top:8px;" id="sbh-stats-game-sorts">
+                <span class="sbh-meta" style="margin:0;">${escapeHtml(t('sortLabel'))}</span>
+                <button class="sbh-btn small secondary ${statsState.gameSort === 'profit' ? 'active' : ''}" data-gsort="profit">${escapeHtml(t('statsGamesSortProfit'))}</button>
+                <button class="sbh-btn small secondary ${statsState.gameSort === 'net' ? 'active' : ''}" data-gsort="net">${escapeHtml(t('statsGamesSortNet'))}</button>
+                <button class="sbh-btn small secondary ${statsState.gameSort === 'count' ? 'active' : ''}" data-gsort="count">${escapeHtml(t('statsGamesSortCount'))}</button>
+                <button class="sbh-btn small secondary ${statsState.gameSort === 'ratio' ? 'active' : ''}" data-gsort="ratio">${escapeHtml(t('statsGamesSortRatio'))}</button>
+              </div>
+              <div class="sbh-table-wrap">
+                <table class="sbh-tbl">
+                  <thead>
+                    <tr>
+                      <th>${escapeHtml(t('statsThGame'))}</th>
+                      <th>${escapeHtml(t('statsThCount'))}</th>
+                      <th>${escapeHtml(t('statsThGemsCost'))}</th>
+                      <th>${escapeHtml(t('statsThNet'))}</th>
+                      <th>${escapeHtml(t('statsThRatio'))}</th>
+                      <th>${escapeHtml(t('statsThProfit'))}</th>
+                    </tr>
+                  </thead>
+                  <tbody>${gamesRowsHtml}</tbody>
+                </table>
+              </div>` : `<div class="sbh-meta" style="margin-top:8px;">${escapeHtml(t('statsChartEmpty'))}</div>`}
+          </details>
+        </div>`;
+
+      // Bind interactive chart hover/click detail
+      const bucketByKey = new Map(buckets.map((b) => [b.key, b]));
+      const detailEl = statsBody.querySelector('#sbh-stats-chart-detail');
+      const showBucketDetail = (key) => {
+        const b = bucketByKey.get(key);
+        if (!b || !detailEl) return;
+        const profitUnits = b.costUnits > 0 ? b.netUnits - b.costUnits : null;
+        const ratioStr = b.costUnits > 0 && b.netUnits > 0 ? (b.costUnits / b.netUnits).toFixed(4) : '—';
+        detailEl.textContent = t('statsChartBucketDetail', {
+          label: b.key,
+          count: b.count,
+          net: formatUnits(b.netUnits, displayCurrency),
+          cost: formatUnits(b.costUnits, displayCurrency),
+          profit: profitUnits !== null ? formatSignedUnits(profitUnits, displayCurrency) : '—',
+          ratio: ratioStr,
+        });
+      };
+      if (statsState.selectedBucketKey && bucketByKey.has(statsState.selectedBucketKey)) {
+        showBucketDetail(statsState.selectedBucketKey);
+      }
+      statsBody.querySelectorAll('.sbh-chart-bar').forEach((gEl) => {
+        const key = gEl.dataset.bucket;
+        gEl.addEventListener('mouseenter', () => showBucketDetail(key));
+        gEl.addEventListener('click', () => {
+          statsState.selectedBucketKey = statsState.selectedBucketKey === key ? null : key;
+          renderStatsDynamicBody();
+        });
+      });
+
+      const gamesDetails = statsBody.querySelector('#sbh-stats-games-details');
+      gamesDetails?.addEventListener('toggle', () => {
+        statsState.gamesOpen = gamesDetails.open;
+      });
+      statsBody.querySelectorAll('#sbh-stats-game-sorts button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          statsState.gameSort = btn.dataset.gsort || 'profit';
+          renderStatsDynamicBody();
+        });
+      });
+
+      // Render Ledger Table rows separately so the search input above never loses focus
+      if (ui.statsLedgerTitleEl) {
+        ui.statsLedgerTitleEl.textContent = t('statsLedgerTitle', { shown: ledgerFiltered.length, total: allRecords.length });
+      }
+      if (ui.statsLedgerTbody) {
+        if (!ledgerFiltered.length) {
+          ui.statsLedgerTbody.innerHTML = `<tr><td colspan="8" class="sbh-meta" style="text-align:center;padding:16px;">${escapeHtml(t('statsLedgerEmpty'))}</td></tr>`;
+          return;
+        }
+        ui.statsLedgerTbody.innerHTML = '';
+        ledgerFiltered.slice(0, 300).forEach((rec) => {
+          const gObj = rec.appid ? eligibleMap[rec.appid] : null;
+          const rName = gObj ? getDisplayName(gObj) : (state.lang === 'en' ? (rec.enName || rec.name) : (rec.name || rec.enName));
+          const ratio = rec.costUnits > 0 && rec.netUnits > 0 ? rec.costUnits / rec.netUnits : null;
+          const rCls = getGridRatioClass(ratio, state.targetRatio);
+          const isVoid = rec.status === 'void';
+          const statusBadge = isVoid
+            ? `<span class="sbh-badge muted">${escapeHtml(t('statsStatusVoid'))}</span>`
+            : `<span class="sbh-badge ok">${escapeHtml(t('statsStatusConfirmed'))}</span>`;
+          const modeLabel = t(`statsMode_${rec.mode}`) || rec.mode;
+          const editCountTag = Array.isArray(rec.priceHistory) && rec.priceHistory.length > 1
+            ? ` <span class="sbh-badge amber">×${rec.priceHistory.length}</span>`
+            : '';
+
+          const tr = document.createElement('tr');
+          if (isVoid) tr.style.opacity = '0.58';
+          tr.innerHTML = `
+            <td><span class="sbh-meta" style="margin:0;">${escapeHtml(formatRecordDate(rec.recordedAt))}</span></td>
+            <td class="name">
+              <b>${escapeHtml(rName)}</b> ${rec.appid ? `<span class="sbh-meta">#${escapeHtml(rec.appid)}</span>` : ''}
+              ${rec.note ? `<span class="sbh-ledger-note">${escapeHtml(rec.note)}</span>` : ''}
+            </td>
+            <td><span class="sbh-badge info">${escapeHtml(modeLabel)}</span></td>
+            <td>${rec.gemCost > 0 ? rec.gemCost.toLocaleString() : '—'} / ${rec.costUnits > 0 ? escapeHtml(formatUnits(rec.costUnits, rec.currencyId)) : '—'}</td>
+            <td>${escapeHtml(formatUnits(rec.buyerUnits, rec.currencyId))} → <b>${escapeHtml(formatUnits(rec.netUnits, rec.currencyId))}</b>${editCountTag}</td>
+            <td><span class="sbh-ratio-num ${rCls}">${ratio !== null ? ratio.toFixed(4) : '—'}</span></td>
+            <td>${statusBadge}</td>
+            <td>
+              <div class="sbh-row" style="gap:4px;flex-wrap:nowrap;">
+                <button class="sbh-btn small secondary" type="button" data-rec-edit="${escapeHtml(rec.id)}">${escapeHtml(t('statsEditBtn'))}</button>
+                <button class="sbh-btn small danger" type="button" data-rec-del="${escapeHtml(rec.id)}">${escapeHtml(t('statsDeleteBtn'))}</button>
+              </div>
+            </td>`;
+
+          tr.querySelector('[data-rec-edit]').addEventListener('click', async () => {
+            const updated = await openRecordModal(rec);
+            if (!updated) return;
+            ledgerStore.updateRecord(rec.id, updated, 'edit');
+            statsState.bannerMsg = { cls: 'ok', key: 'statsRecordUpdated', params: null };
+            renderStatsDynamicBody();
+          });
+
+          tr.querySelector('[data-rec-del]').addEventListener('click', async () => {
+            const ok = await openConfirmModal({
+              title: t('statsDeleteConfirmTitle'),
+              warnings: [t('statsDeleteConfirmWarn', { name: rName, net: formatUnits(rec.netUnits, rec.currencyId) })],
+              confirmLabel: t('statsDeleteConfirmBtn'),
+              confirmClass: 'danger',
+            });
+            if (!ok) return;
+            ledgerStore.deleteRecord(rec.id);
+            statsState.bannerMsg = { cls: 'info', key: 'statsRecordDeleted', params: null };
+            renderStatsDynamicBody();
+          });
+
+          ui.statsLedgerTbody.appendChild(tr);
+        });
+      }
+    }
+
+    function renderStatsPage() {
+      const container = ui.statsPageEl;
+      if (!container) return;
+
+      container.innerHTML = `
+        <div class="sbh-card">
+          <div class="sbh-row" style="justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="sbh-row" style="gap:8px;">
+                <h2 class="sbh-title" style="font-size:17px;">${escapeHtml(t('statsTitle'))}</h2>
+                <span class="sbh-badge info">${escapeHtml(t('statsBasisBadge'))}</span>
+              </div>
+              <div class="sbh-meta">${escapeHtml(t('statsHint'))}</div>
+            </div>
+            <div class="sbh-row">
+              <button class="sbh-btn small" type="button" id="sbh-stats-add">${escapeHtml(t('statsAddBtn'))}</button>
+              <button class="sbh-btn small secondary" type="button" id="sbh-stats-export">${escapeHtml(t('statsExportBtn'))}</button>
+              <button class="sbh-btn small secondary" type="button" id="sbh-stats-import-btn">${escapeHtml(t('statsImportBtn'))}</button>
+              <input type="file" id="sbh-stats-import-file" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+
+          <div class="sbh-watch-toolbar" style="margin-top:10px;">
+            <div class="sbh-row" id="sbh-stats-periods">
+              <button class="sbh-btn small secondary ${statsState.period === 'today' ? 'active' : ''}" data-period="today">${escapeHtml(t('statsPeriodToday'))}</button>
+              <button class="sbh-btn small secondary ${statsState.period === '7d' ? 'active' : ''}" data-period="7d">${escapeHtml(t('statsPeriod7d'))}</button>
+              <button class="sbh-btn small secondary ${statsState.period === '30d' ? 'active' : ''}" data-period="30d">${escapeHtml(t('statsPeriod30d'))}</button>
+              <button class="sbh-btn small secondary ${statsState.period === 'month' ? 'active' : ''}" data-period="month">${escapeHtml(t('statsPeriodMonth'))}</button>
+              <button class="sbh-btn small secondary ${statsState.period === 'all' ? 'active' : ''}" data-period="all">${escapeHtml(t('statsPeriodAll'))}</button>
+              <button class="sbh-btn small secondary ${statsState.period === 'custom' ? 'active' : ''}" data-period="custom">${escapeHtml(t('statsPeriodCustom'))}</button>
+            </div>
+            <div class="sbh-row" id="sbh-stats-curr-wrap" style="display:none;">
+              <span class="sbh-meta" style="margin:0;">${escapeHtml(t('statsCurrencyLabel'))}</span>
+              <select class="sbh-select sbh-watch-sort" id="sbh-stats-curr-select"></select>
+            </div>
+          </div>
+
+          <div class="sbh-row" id="sbh-stats-custom-dates" style="margin-top:8px;display:${statsState.period === 'custom' ? 'flex' : 'none'};">
+            <label class="sbh-meta" style="margin:0;display:inline-flex;align-items:center;gap:6px;">
+              ${escapeHtml(t('statsDateFrom'))}
+              <input class="sbh-input sbh-stats-date" id="sbh-stats-from" type="date" value="${escapeHtml(statsState.customFrom)}" />
+            </label>
+            <label class="sbh-meta" style="margin:0;display:inline-flex;align-items:center;gap:6px;">
+              ${escapeHtml(t('statsDateTo'))}
+              <input class="sbh-input sbh-stats-date" id="sbh-stats-to" type="date" value="${escapeHtml(statsState.customTo)}" />
+            </label>
+          </div>
+          <div id="sbh-stats-banner" style="display:none;"></div>
+        </div>
+
+        <div id="sbh-stats-dynamic"></div>
+
+        <div class="sbh-card">
+          <div class="sbh-row" style="justify-content:space-between;">
+            <b id="sbh-stats-ledger-title"></b>
+            <div class="sbh-row">
+              <div class="sbh-row" id="sbh-stats-status-filters">
+                <button class="sbh-btn small secondary ${statsState.statusFilter === 'confirmed' ? 'active' : ''}" data-sfilter="confirmed">${escapeHtml(t('statsStatusConfirmed'))}</button>
+                <button class="sbh-btn small secondary ${statsState.statusFilter === 'all' ? 'active' : ''}" data-sfilter="all">${escapeHtml(t('statsStatusAll'))}</button>
+                <button class="sbh-btn small secondary ${statsState.statusFilter === 'void' ? 'active' : ''}" data-sfilter="void">${escapeHtml(t('statsStatusVoid'))}</button>
+              </div>
+              <input class="sbh-input sbh-watch-search" id="sbh-stats-search" type="text" placeholder="${escapeHtml(t('statsSearchPlaceholder'))}" value="${escapeHtml(statsState.search)}" />
+            </div>
+          </div>
+          <div class="sbh-table-wrap">
+            <table class="sbh-tbl">
+              <thead>
+                <tr>
+                  <th>${escapeHtml(t('statsThDate'))}</th>
+                  <th>${escapeHtml(t('statsThGame'))}</th>
+                  <th>${escapeHtml(t('statsThMode'))}</th>
+                  <th>${escapeHtml(t('statsThGemsCost'))}</th>
+                  <th>${escapeHtml(t('statsThPrice'))}</th>
+                  <th>${escapeHtml(t('statsThRatio'))}</th>
+                  <th>${escapeHtml(t('statsThStatus'))}</th>
+                  <th>${escapeHtml(t('statsThActions'))}</th>
+                </tr>
+              </thead>
+              <tbody id="sbh-stats-ledger-tbody"></tbody>
+            </table>
+          </div>
+        </div>`;
+
+      ui.statsDynamicEl = container.querySelector('#sbh-stats-dynamic');
+      ui.statsBannerEl = container.querySelector('#sbh-stats-banner');
+      ui.statsCurrWrap = container.querySelector('#sbh-stats-curr-wrap');
+      ui.statsCurrSelect = container.querySelector('#sbh-stats-curr-select');
+      ui.statsCustomDatesEl = container.querySelector('#sbh-stats-custom-dates');
+      ui.statsLedgerTitleEl = container.querySelector('#sbh-stats-ledger-title');
+      ui.statsLedgerTbody = container.querySelector('#sbh-stats-ledger-tbody');
+
+      container.querySelector('#sbh-stats-add').addEventListener('click', async () => {
+        const created = await openRecordModal(null);
+        if (!created) return;
+        ledgerStore.addRecord(created, { dedupeByAssetId: false });
+        statsState.bannerMsg = { cls: 'ok', key: 'statsRecordAdded', params: null };
+        renderStatsDynamicBody();
+      });
+
+      container.querySelector('#sbh-stats-export').addEventListener('click', () => {
+        const payload = ledgerStore.exportPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `steam-booster-income-${toLocalDateStr(Date.now())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        statsState.bannerMsg = { cls: 'ok', key: 'statsExportOk', params: { count: payload.recordCount } };
+        renderStatsDynamicBody();
+      });
+
+      const importFileEl = container.querySelector('#sbh-stats-import-file');
+      container.querySelector('#sbh-stats-import-btn').addEventListener('click', () => importFileEl.click());
+      importFileEl.addEventListener('change', async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const res = ledgerStore.importPayload(text);
+          if (res.ok) {
+            statsState.bannerMsg = { cls: 'ok', key: 'statsImportOk', params: { added: res.added, skipped: res.skipped } };
+          } else {
+            statsState.bannerMsg = { cls: 'err', key: res.errKey || 'statsImportInvalid', params: null };
+          }
+        } catch (err) {
+          statsState.bannerMsg = { cls: 'err', key: 'statsImportErr', params: { err: err.message || err } };
+        }
+        ev.target.value = '';
+        renderStatsDynamicBody();
+      });
+
+      container.querySelectorAll('#sbh-stats-periods button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('#sbh-stats-periods button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          statsState.period = btn.dataset.period || '30d';
+          statsState.selectedBucketKey = null;
+          if (ui.statsCustomDatesEl) {
+            ui.statsCustomDatesEl.style.display = statsState.period === 'custom' ? 'flex' : 'none';
+          }
+          renderStatsDynamicBody();
+        });
+      });
+
+      container.querySelector('#sbh-stats-from').addEventListener('change', (ev) => {
+        statsState.customFrom = ev.target.value;
+        statsState.selectedBucketKey = null;
+        renderStatsDynamicBody();
+      });
+      container.querySelector('#sbh-stats-to').addEventListener('change', (ev) => {
+        statsState.customTo = ev.target.value;
+        statsState.selectedBucketKey = null;
+        renderStatsDynamicBody();
+      });
+
+      ui.statsCurrSelect.addEventListener('change', () => {
+        statsState.currencyFilter = Number(ui.statsCurrSelect.value) || null;
+        renderStatsDynamicBody();
+      });
+
+      container.querySelectorAll('#sbh-stats-status-filters button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('#sbh-stats-status-filters button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          statsState.statusFilter = btn.dataset.sfilter || 'confirmed';
+          renderStatsDynamicBody();
+        });
+      });
+
+      container.querySelector('#sbh-stats-search').addEventListener('input', (ev) => {
+        statsState.search = ev.target.value;
+        renderStatsDynamicBody();
+      });
+
+      renderStatsDynamicBody();
+    }
+
+    // ---------- Extensible Top-Level Page Registry ----------
+    const PAGE_REGISTRY = [
+      {
+        id: 'main',
+        labelKey: 'navMain',
+        hash: '#pack-helper',
+        containerId: 'sbh-page-main',
+        getBadge: () => '',
+        onEnter: () => {},
+      },
+      {
+        id: 'stats',
+        labelKey: 'navStats',
+        hash: '#pack-helper/stats',
+        containerId: 'sbh-page-stats',
+        getBadge: () => {
+          const n = ledgerStore.getAll().filter((r) => r.status !== 'void').length;
+          return n > 0 ? String(n) : '';
+        },
+        onEnter: () => renderStatsDynamicBody(),
+      },
+    ];
+
+    function updateNavBadges() {
+      PAGE_REGISTRY.forEach((p) => {
+        const pill = root.querySelector(`[data-nav-pill="${p.id}"]`);
+        if (!pill) return;
+        const val = p.getBadge ? p.getBadge() : '';
+        if (val) {
+          pill.textContent = val;
+          pill.style.display = 'inline-block';
+        } else {
+          pill.textContent = '';
+          pill.style.display = 'none';
+        }
+      });
+    }
+
+    function switchPage(pageId, updateHash = true) {
+      const target = PAGE_REGISTRY.find((p) => p.id === pageId) || PAGE_REGISTRY[0];
+      activePage = target.id;
+      PAGE_REGISTRY.forEach((p) => {
+        const el = root.querySelector(`#${p.containerId}`);
+        if (el) el.style.display = p.id === activePage ? '' : 'none';
+        const tab = root.querySelector(`.sbh-nav-tab[data-page="${p.id}"]`);
+        if (tab) tab.classList.toggle('active', p.id === activePage);
+      });
+      if (updateHash && window.location.hash !== target.hash) {
+        try {
+          history.replaceState(null, '', target.hash);
+        } catch {
+          // Ignore
+        }
+      }
+      target.onEnter?.();
+    }
+
+    ledgerStore.subscribe(() => {
+      updateNavBadges();
+      if (activePage === 'stats') renderStatsDynamicBody();
+    });
+
     // ---------- Full Shell Renderer ----------
     function renderAppUi() {
       t = makeTranslator(state.lang);
@@ -4334,8 +6055,9 @@
 
       root.innerHTML = `
         <div class="sbh-wrap">
-          ${renderLangBarHtml(state.lang)}
+          ${renderTopBarHtml(PAGE_REGISTRY, activePage, state.lang, t)}
 
+          <div id="sbh-page-main" class="sbh-page" style="${activePage === 'main' ? '' : 'display:none;'}">
           <div class="sbh-top">
             <h1 class="sbh-title">${escapeHtml(t('appTitle'))} <span class="sbh-badge muted">${escapeHtml(t('stageBadge'))}</span></h1>
             <div class="sbh-row">
@@ -4556,9 +6278,13 @@
               </div>
             </div>
           </div>
+          </div>
+
+          <div id="sbh-page-stats" class="sbh-page" style="${activePage === 'stats' ? '' : 'display:none;'}"></div>
         </div>`;
 
       ui = {
+        statsPageEl: root.querySelector('#sbh-page-stats'),
         gemTotalEl: root.querySelector('#sbh-gem-total'),
         summaryMeta: root.querySelector('#sbh-summary-meta'),
         scanStatusEl: root.querySelector('#sbh-scan-status'),
@@ -4615,6 +6341,15 @@
         gridLegendEl: root.querySelector('#sbh-grid-legend'),
         viewToggleBtn: root.querySelector('#sbh-view-toggle'),
       };
+
+      // Top page navigation tabs
+      root.querySelectorAll('.sbh-nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextPage = btn.dataset.page;
+          if (!nextPage || nextPage === activePage) return;
+          switchPage(nextPage, true);
+        });
+      });
 
       // Top language toggle
       root.querySelectorAll('.sbh-lang-btn').forEach((btn) => {
@@ -4873,6 +6608,9 @@
       renderTargets();
       renderOwnedInventory();
       renderScanner();
+      renderStatsPage();
+      updateNavBadges();
+      switchPage(activePage, false);
     }
 
     renderAppUi();
